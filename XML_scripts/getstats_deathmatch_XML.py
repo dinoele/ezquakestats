@@ -2514,7 +2514,7 @@ otherFiles = []
 
 for fname in files:
     if "html" in fname and len(fname) != 0 and fname[0] == "N":
-        logHeadStr = subprocess.check_output(["head.exe", "%s" % (ezstatslib.REPORTS_FOLDER + fname)])  # TODO check for win vs. linux
+        logHeadStr = subprocess.check_output(["head", "%s" % (ezstatslib.REPORTS_FOLDER + fname)])
         if "GAME_PLAYERS" in logHeadStr:
             playsStr = logHeadStr.split("GAME_PLAYERS")[1].split("-->")[0]
                 
@@ -2664,7 +2664,7 @@ for el in sorted_filesMap: # el: (datetime.datetime(2016, 5, 5, 0, 0), [[], [ ['
         # logf = open("../" + alllist[i][0], "r")
         # linesCnt = 0        
         
-        logHeadStr = subprocess.check_output(["head.exe", "%s" % (ezstatslib.REPORTS_FOLDER + alllist[i][0])])  # TODO check for win vs. linux
+        logHeadStr = subprocess.check_output(["head", "%s" % (ezstatslib.REPORTS_FOLDER + alllist[i][0])])
         if "GAME_PLAYERS" in logHeadStr:
             playsStr = logHeadStr.split("GAME_PLAYERS")[1].split("-->")[0]
                 

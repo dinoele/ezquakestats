@@ -16,7 +16,7 @@ import stat_conf
 stat_conf.read_config()
 
 # =================================================================================================
-path = stat_conf.nquakesv_root + "/ktx/demos"
+path = stat_conf.nquakesv_root + "/ffa/demos"
 statsMatchesPath = stat_conf.matches_dir
 # =================================================================================================
 
