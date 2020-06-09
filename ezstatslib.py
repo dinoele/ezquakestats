@@ -37,7 +37,7 @@ possibleColors = [HtmlColor.COLOR_RED,
                   HtmlColor.COLOR_CYAN,
                   HtmlColor.COLOR_MAGENTA]
 
-CURRENT_VERSION = "1.14"
+CURRENT_VERSION = "1.15"
                   
 LOG_TIMESTAMP_DELIMITER = " <-> "
 
@@ -1475,7 +1475,7 @@ HTML_PLAYERS_ACHIEVEMENTS_DIV_TAG = \
   "<div class=\"wpb_wrapper\">\n" \
   "  <div class=\"symple-toggle state-open\" id=\"achievements\">\n" \
   "  <h2 class=\"symple-toggle-trigger \">Achievements</h2>\n" \
-  "  <div class=\"symple-toggle-container symple-clearfix\">\n" \
+  "  <div class=\"symple-toggle-container symple-clearfix\" style='overflow-x:scroll;overflow-y:hidden'>\n" \
   "PLAYERS_ACHIEVEMENTS_TABLE" \
   "  </div>\n" \
   "  </div>\n" \
@@ -2167,7 +2167,7 @@ KILL_STREAK_MIN_VALUE  = 3
 DEATH_STREAK_MIN_VALUE = 3
 
 def escapePlayerName(s):
-    tokens = ["-", "[", "]", "\\", "^", "$", "*", ".", "?"]
+    tokens = ["-", "[", "]", "\\", "^", "$", "*", ".", "?", "(", ")"]
     for tkn in tokens:
         s = s.replace(tkn, "_")
     return s
@@ -3657,7 +3657,6 @@ class Achievement:
            self.achtype == AchievementType.OVERTIME           or \
            self.achtype == AchievementType.DUEL_WINNER        or \
            self.achtype == AchievementType.PERSONAL_STALKER   or \
-           self.achtype == AchievementType.WHITEWASH          or \
            self.achtype == AchievementType.FASTER_THAN_BULLET or \
            self.achtype == AchievementType.TEAMMATES_FAN      or \
            self.achtype == AchievementType.NO_SUICIDES        or \
@@ -3684,7 +3683,8 @@ class Achievement:
            self.achtype == AchievementType.KILL_STREAK            or \
            self.achtype == AchievementType.BALANCED_PLAYER        or \
            self.achtype == AchievementType.LIKE_AN_ANGEL          or \
-           self.achtype == AchievementType.COMBO_DOUBLE_KILL            or \
+           self.achtype == AchievementType.WHITEWASH              or \
+           self.achtype == AchievementType.COMBO_DOUBLE_KILL      or \
            self.achtype == AchievementType.COMBO_MUTUAL_KILL:
             return AchievementLevel.RARE_POSITIVE
       
