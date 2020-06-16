@@ -103,9 +103,6 @@ isStart = False
 isEnd = False
 
 allplayers = []
-disconnectedplayers = []
-dropedplayers = []
-spectators = []
 
 readLinesNum = 0
 
@@ -317,6 +314,7 @@ for elem in deathElements:
                 pl.lifetimeXML += elem.lifetime
                 if pl.firstDeathXML == "":
                     pl.firstDeathXML = elem
+                    pl.connectionTimeXML = pl.firstDeathXML.time - pl.firstDeathXML.lifetime
                 pl.lastDeathXML = elem
     else:
 
@@ -333,6 +331,7 @@ for elem in deathElements:
                 pl.lifetimeXML += elem.lifetime
                 if pl.firstDeathXML == "":
                     pl.firstDeathXML = elem
+                    pl.connectionTimeXML = pl.firstDeathXML.time - pl.firstDeathXML.lifetime
                 pl.lastDeathXML = elem
 
 
@@ -1049,11 +1048,11 @@ for pl in allplayers:
 for pl in allplayers:
     pl.calculateAchievements(matchProgress, powerUpsStatus, headToHead, isTeamGame = False)
     
-ezstatslib.calculateCommonAchievements(allplayers, headToHead, isTeamGame = False)
+ezstatslib.calculateCommonAchievements(allplayers, headToHead, minutesPlayedXML, isTeamGame = False, headToHeadDamage = headToHeadDamage)
 
-# sort by level
+# sort by level and type
 for pl in allplayers:
-    pl.achievements = sorted(pl.achievements, key=lambda x: (x.achlevel), reverse=False)
+    pl.achievements = sorted(pl.achievements, key=lambda x: (x.achlevel, x.achtype), reverse=False)
 
 # remove elements with one timestamp - the last one for same time should be left    
 for pl in allplayers:
@@ -1382,33 +1381,6 @@ if options.withScripts:
 if options.withScripts:
     resultString += "</pre>POWER_UPS_TIMELINE_VER2_PLACE\n<pre>"
 
-if len(dropedplayers) != 0:
-    dropedStr = ""
-    for pl in dropedplayers:
-        dropedStr += "%s(drop time: %d)," % (pl.name, pl.disconnectTime)
-
-    dropedStr = dropedStr[:-1]
-    resultString += "Droped players: " + dropedStr + "\n"
-
-if len(spectators) != 0:
-    resultString += "Spectators: " + str(spectators) + "\n"
-
-if len(disconnectedplayers) != 0:
-    resultString += "\n"
-    resultString += "Disconnected players: " + str(disconnectedplayers) + "\n"
-    resultString += "\n"
-    
-connectedPlayersStr = ""
-for pl in allplayersByFrags:
-    if pl.connectTime != 0:
-        connectedPlayersStr += "%s(connect time: %d), " % (pl.name, pl.connectTime)
-    
-if connectedPlayersStr != "":
-    connectedPlayersStr = connectedPlayersStr[:-1]
-    resultString += "\n"
-    resultString += "Connected players: " + connectedPlayersStr[:-1] + "\n"
-    resultString += "\n"
-
 print "currentMinute:", currentMinute
 print "matchMinutesCnt:", matchMinutesCnt
 for pl in allplayersByFrags:
@@ -1447,6 +1419,7 @@ resultString += "\n"
 resultString += "\nLifetime: \n"
 for pl in allplayers:    
     resultString += "%s: %f; inactive time: %f;  1st death: time(%f), lifetime(%f);   last death: time(%f), lifetime(%f)\n" % (pl.name, pl.lifetimeXML, (minutesPlayedXML*60 - pl.lifetimeXML), pl.firstDeathXML.time, pl.firstDeathXML.lifetime, pl.lastDeathXML.time, pl.lastDeathXML.lifetime)
+    resultString += "\tconnectionTime: %f, playTime: %f\n" % (pl.connectionTimeXML, pl.playTimeXML())
 
 resultString += "\n"
     
