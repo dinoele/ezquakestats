@@ -22,7 +22,7 @@ import ezstatslib
 from ezstatslib import Team,Player
 from ezstatslib import enum,checkNew,htmlLink
 from ezstatslib import NEW_GIF_TAG as newGifTag
-from ezstatslib import PickMapItemElement,DamageElement,DeathElement
+from ezstatslib import PickMapItemElement,DamageElement,DeathElement,KillSteal
 
 import HTML
 
@@ -339,32 +339,51 @@ for elem in deathElements:
 
 
 for elem in pickmapitemElements:
-    #print "%f  %s -> %s  \"%s\"  %f" % (elem.time, elem.attacker, elem.target, elem.type, elem.lifetime)
-    #print "%f" % (elem.lifetime)
+    # #print "%f  %s -> %s  \"%s\"  %f" % (elem.time, elem.attacker, elem.target, elem.type, elem.lifetime)
+    # #print "%f" % (elem.lifetime)
+
+    if int(elem.time) == minutesPlayedXML*60:
+        elem.time = minutesPlayedXML*60 - 1  # correction for events in the match end with timestamp more than minPlayed*60
 
     for pl in xmlPlayers:
         if pl.name == elem.player:
-            if elem.isArmor:
-                if elem.armorType == ezstatslib.PowerUpType.RA:
-                    pl.raXML += 1
-                    pl.incraXML(int(elem.time))
-                if elem.armorType == ezstatslib.PowerUpType.YA:
-                    pl.yaXML += 1
-                    pl.incyaXML(int(elem.time))
-                if elem.armorType == ezstatslib.PowerUpType.GA:
-                    pl.gaXML += 1
-                    pl.incgaXML(int(elem.time))
+            if not elem.isArmor and not elem.isMH:
+                if "item_" in elem.item:
+                    itemName = elem.item.replace("item_", "")
+                    if not itemName in pl.pickups_items.keys():
+                        pl.pickups_items[itemName] = 1
+                    else:
+                        pl.pickups_items[itemName] += 1
+                elif "weapon_" in elem.item:
+                    weaponName = elem.item.replace("weapon_", "")
+                    if not weaponName in pl.pickups_weapons.keys():
+                        pl.pickups_weapons[weaponName] = 1
+                    else:
+                        pl.pickups_weapons[weaponName] += 1
+                elif "health_15" == elem.item or "health_25" == elem.item:
+                    exec("pl.%s_cnt += 1;" % (elem.item))
+                    
+            # if elem.isArmor:
+                # if elem.armorType == ezstatslib.PowerUpType.RA:
+                    # pl.raXML += 1
+                    # pl.incraXML(int(elem.time))
+                # if elem.armorType == ezstatslib.PowerUpType.YA:
+                    # pl.yaXML += 1
+                    # pl.incyaXML(int(elem.time))
+                # if elem.armorType == ezstatslib.PowerUpType.GA:
+                    # pl.gaXML += 1
+                    # pl.incgaXML(int(elem.time))
 
-            if elem.isMH:
-                pl.mhXML += 1
-                pl.incmhXML(int(elem.time))
+            # if elem.isMH:
+                # pl.mhXML += 1
+                # pl.incmhXML(int(elem.time))
 
-for pl in xmlPlayers:
-    print "Player \"%s\": kills:  %d, deaths:  %d, suicides:  %d, spawns:  %d, ga: %d, ya: %d, ra: %d, mh: %d" % (pl.name, pl.killsXML, pl.deathsXML, pl.suicidesXML, pl.spawnFragsXML, pl.gaXML, pl.yaXML, pl.raXML, pl.mhXML)
-    print "    ga: %s" % (pl.gaByMinutesXML)
-    print "    ya: %s" % (pl.yaByMinutesXML)
-    print "    ra: %s" % (pl.raByMinutesXML)
-    print "    mh: %s" % (pl.mhByMinutesXML)
+# for pl in xmlPlayers:
+    # print "Player \"%s\": kills:  %d, deaths:  %d, suicides:  %d, spawns:  %d, ga: %d, ya: %d, ra: %d, mh: %d" % (pl.name, pl.killsXML, pl.deathsXML, pl.suicidesXML, pl.spawnFragsXML, pl.gaXML, pl.yaXML, pl.raXML, pl.mhXML)
+    # print "    ga: %s" % (pl.gaByMinutesXML)
+    # print "    ya: %s" % (pl.yaByMinutesXML)
+    # print "    ra: %s" % (pl.raByMinutesXML)
+    # print "    mh: %s" % (pl.mhByMinutesXML)
 
 
 timelimit = -1
@@ -561,6 +580,7 @@ for element in elements:
             if pl.name == checkname:                    
                 if element.isArmor or element.isMH:
                     exec("pl.inc%s(%d,%d)" % (pwr, currentMinute, currentMatchTime))
+                    exec("pl.%s += 1" % (pwr))
                 isFound = True
                 pl.addLifetimeItem(element)
                 break;
@@ -977,8 +997,35 @@ for i in xrange(len(elementsCloseByTime)):
     elif len(elementsCloseByTime[i][0]) > 3:
         debugLines += "DEBUG: len(elementsCloseByTime[i][0]) = %d\n" % (len(elementsCloseByTime[i][0])) 
                          
-
+# DH at point-blank range
+dhCount = 0
+for i in xrange(len(elementsByTime)):
+    isDH = False
+    dhAttacker = ""
+    dhTarget = ""
+    for j in xrange(len(elementsByTime[i][1])):
+        if isinstance(elementsByTime[i][1][j], DamageElement):
+            if elementsByTime[i][1][j].value == 110 or (j+1 < len(elementsByTime[i][1]) and elementsByTime[i][1][j].armor == 1 and isinstance(elementsByTime[i][1][j+1], DamageElement) and elementsByTime[i][1][j+1].target == elementsByTime[i][1][j].target and elementsByTime[i][1][j].value + elementsByTime[i][1][j+1].value == 110):
+                dhCount += 1
+                isDH = True
+                dhAttacker = elementsByTime[i][1][j].attacker
+                dhTarget = elementsByTime[i][1][j].target
+                
+    if isDH:
+        selfDamage = 0
+        for j in xrange(len(elementsByTime[i][1])):
+            if isinstance(elementsByTime[i][1][j], DamageElement):
+                if elementsByTime[i][1][j].attacker == dhAttacker and elementsByTime[i][1][j].target == dhAttacker:
+                    selfDamage += elementsByTime[i][1][j].value
+                    
+        for pl in allplayers:
+            if pl.name == dhAttacker:
+                pl.rl_dhs_selfdamage.append(selfDamage)
+                                
+        debugLines += "DEBUG: DH: time: %f, attacker: %s, target: %s, selfDamage: %d\n" % (elementsByTime[i][0], dhAttacker, dhTarget, selfDamage)
+                  
 # kill stealing
+killSteals = []
 chainStartIndex = -1
 CHAIN_MAX_TIME = 20
 eli = 0
@@ -1099,10 +1146,12 @@ for chain in chains:
                     nonKillerMaxDamageName = attackerKey
                     
         if (2*killerDamage < nonKillerMaxDamage or 3*killerDamage < nonKillerDamage) and killerDamage < 40:
-            chainStr = "KILL STEAL by %s: startTime: %f, target: %s, time: %d, attackersDamage: %s\n" % (chKiller, chStartTime, chTarget, chTime, chAttackers)
+            chainStr = "KILL STEAL: %s stole from %s: startTime: %f, target: %s, time: %d, attackersDamage: %s\n" % (chKiller, nonKillerMaxDamageName, chStartTime, chTarget, chTime, chAttackers)
+            killSteals.append( KillSteal(chStartTime, chKiller, chTarget, nonKillerMaxDamageName, chAttackers, 1) );
             chainsStr += chainStr
-        elif (1.5*killerDamage < nonKillerMaxDamage or 2.5*killerDamage < nonKillerDamage) and killerDamage < 50:
-            chainStr = "POTENTIAL KILL STEAL by %s: startTime: %f, target: %s, time: %d, attackersDamage: %s\n" % (chKiller, chStartTime, chTarget, chTime, chAttackers)
+        elif (1.5*killerDamage < nonKillerMaxDamage or 2.5*killerDamage < nonKillerDamage) and killerDamage < 50 and selfDamage < 45:
+            chainStr = "50%% KILL STEAL: %s stole from %s: startTime: %f, target: %s, time: %d, attackersDamage: %s\n" % (chKiller, nonKillerMaxDamageName, chStartTime, chTarget, chTime, chAttackers)
+            killSteals.append( KillSteal(chStartTime, chKiller, chTarget, nonKillerMaxDamageName, chAttackers, 0.5) );
             chainsStr += chainStr
         
         
@@ -1111,6 +1160,14 @@ tmpComboStr += "\n"
 tmpComboStr += linesStr        
 tmpComboStr += "\n"
 tmpComboStr += chainsStr        
+
+# process kill steals
+for ks in killSteals:
+    for pl in allplayers:
+        if pl.name == ks.stealer:
+            pl.killsteals_stealer.append(ks)
+        if pl.name == ks.stealvictim:
+            pl.killsteals_victim.append(ks)
 
 # check that there at least one kill
 killsSumOrig = 0
@@ -1247,13 +1304,17 @@ resultString += "SpawnFrags: " + " [ " + ezstatslib.sortPlayersBy(allplayers,"sp
 resultString += "\n"
 # resultString += "RL skill DH:" + " [ " + ezstatslib.sortPlayersBy(allplayers, "rlskill_dh") + " ]\n"
 # resultString += "RL skill AD:" + " [ " + ezstatslib.sortPlayersBy(allplayers, "rlskill_ad") + " ]\n"
-resultString += "\n"
+# resultString += "\n"
 # resultString += "Weapons:\n"
 # resultString += "RL:         " + " [ " + ezstatslib.sortPlayersBy(allplayers, "w_rl", units="%") + " ]\n"
 # resultString += "LG:         " + " [ " + ezstatslib.sortPlayersBy(allplayers, "w_lg", units="%") + " ]\n"
 # resultString += "GL:         " + " [ " + ezstatslib.sortPlayersBy(allplayers, "w_gl", units="%") + " ]\n"
 # resultString += "SG:         " + " [ " + ezstatslib.sortPlayersBy(allplayers, "w_sg", units="%") + " ]\n"
 # resultString += "SSG:        " + " [ " + ezstatslib.sortPlayersBy(allplayers, "w_ssg", units="%") + " ]\n"
+resultString += "\n"
+
+resultString += "Health15:   " + " [" +  ezstatslib.sortPlayersBy(allplayers,"health_15_cnt") + "]\n"
+resultString += "Health25:   " + " [" +  ezstatslib.sortPlayersBy(allplayers,"health_25_cnt") + "]\n"
 resultString += "\n"
 
 resultString += "Players weapons:\n"
@@ -1268,6 +1329,8 @@ for pl in allplayersByFrags:
     resultString += ("{0:%ds} self  {1:4d} :: {2:100s}\n" % (plNameMaxLen)).format("", pl.damageSelf+pl.damageSelfArmor, pl.getWeaponsDamageSelf(pl.damageSelf+pl.damageSelfArmor, weaponsCheck))
     # resultString += ("{0:%ds} avg damage :: {1:100s}\n" % (plNameMaxLen)).format("", pl.getWeaponsAccuracy(weaponsCheck))  TODO
     resultString += ("{0:%ds} rl skill   :: {1:200s}\n" % (plNameMaxLen)).format("", pl.getRLSkill())
+    resultString += ("{0:%ds} pickups    :: {1:200s}\n" % (plNameMaxLen)).format("", pl.getWeaponsPickUps())
+    resultString += ("{0:%ds} ammo       :: {1:200s}\n" % (plNameMaxLen)).format("", pl.getAmmoPickUps())
     resultString += "\n"
     resultString += "\n"
 
@@ -1455,6 +1518,72 @@ for pl in allplayersByFrags:
 
 resultString += str(htmlTable)
 
+# Players damage per kill duels table
+resultString += "\n"
+resultString += "Players damage per kill duels:<br>"
+headerRow=['', 'Kills', 'Deaths', 'Damage/kill', 'Damage/death']
+playersNames = []
+for pl in allplayersByFrags:
+    headerRow.append(pl.name);
+    playersNames.append(pl.name)
+
+colAlign=[]
+for i in xrange(len(headerRow)):
+    colAlign.append("center")
+
+htmlTable = HTML.Table(header_row=headerRow, border="2", cellspacing="3", col_align=colAlign,
+                       style="font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 12pt;")
+
+for pl in allplayersByFrags:
+    tableRow = HTML.TableRow(cells=[ezstatslib.htmlBold(pl.name),
+                                    ezstatslib.htmlBold(pl.kills),
+                                    ezstatslib.htmlBold(pl.deaths),
+                                    ezstatslib.htmlBold(pl.gvn / pl.kills),
+                                    ezstatslib.htmlBold(pl.tkn / pl.deaths)])
+        
+    for plName in playersNames:
+        if pl.name == plName:
+            tableRow.cells.append( HTML.TableCell(str((pl.damageSelf+pl.damageSelfArmor)/pl.suicides), bgcolor=ezstatslib.BG_COLOR_GRAY) )
+        else:            
+            plDamageGvn = 0
+            for val in headToHeadDamage[pl.name]:
+                if val[0] == plName:
+                    plDamageGvn = val[1]
+            
+            plDamageTkn = 0
+            for val in headToHeadDamage[plName]:
+                if val[0] == pl.name:
+                    plDamageTkn = val[1]
+                    
+            plKills = 0
+            for val in headToHead[pl.name]:
+                if val[0] == plName:
+                    plKills = val[1]
+            
+            plDeaths = 0
+            for val in headToHead[plName]:
+                if val[0] == pl.name:
+                    plDeaths = val[1]
+            
+            plDamagePerKill = (plDamageGvn / plKills) if plKills != 0 else 0
+            plDamagePerDeath = (plDamageTkn / plDeaths) if plDeaths != 0 else 0
+            
+            cellVal = "%s / %s" % (ezstatslib.htmlBold(plDamagePerKill)  if plDamagePerKill  > plDamagePerDeath else str(plDamagePerKill),
+                                   ezstatslib.htmlBold(plDamagePerDeath) if plDamagePerDeath > plDamagePerKill  else str(plDamagePerDeath))
+            
+            cellColor = ""
+            if plDamagePerKill == plDamagePerDeath:
+                cellColor = ezstatslib.BG_COLOR_LIGHT_GRAY
+            elif plDamagePerKill > plDamagePerDeath:
+                cellColor = ezstatslib.BG_COLOR_GREEN
+            else:
+                cellColor = ezstatslib.BG_COLOR_RED
+            
+            tableRow.cells.append( HTML.TableCell(cellVal, bgcolor=cellColor) )
+            
+    htmlTable.rows.append(tableRow)  
+
+resultString += str(htmlTable)
 
 
 i = 1
@@ -1567,6 +1696,18 @@ for pl in allplayers:
 resultString += "\n"
 
 resultString += chainsStr
+
+resultString += "\n"
+resultString += "\nDHs self damages: \n"
+for pl in allplayers:
+    zeroCount = sum(1 for val in pl.rl_dhs_selfdamage if val == 0)
+    valFrom1To25 = sum(1 for val in pl.rl_dhs_selfdamage if val > 0 and val <= 25)
+    valFrom26To45 = sum(1 for val in pl.rl_dhs_selfdamage if val > 25 and val <= 45)
+    valFrom46To55 = sum(1 for val in pl.rl_dhs_selfdamage if val > 45 and val <= 55)
+    valFrom56 = sum(1 for val in pl.rl_dhs_selfdamage if val > 55)
+    
+    #resultString += "%s(%d): 0: %d, (0,25]: %d, (25,45]: %d, (45,55]: %d, >55: %d, %s\n" % (pl.name, len(pl.rl_dhs_selfdamage), zeroCount, valFrom1To25, valFrom26To45, valFrom46To55, valFrom56, pl.rl_dhs_selfdamage)
+    resultString += "{0:25s}: 0:{1:3d}, (0,25]:{2:3d}, (25,45]:{3:3d}, (45,55]:{4:3d}, >55:{5:3d}, {6}\n".format("%s(%d)" % (pl.name, len(pl.rl_dhs_selfdamage)), zeroCount, valFrom1To25, valFrom26To45, valFrom46To55, valFrom56, pl.rl_dhs_selfdamage)
     
 # print resultString  RESULTPRINT
 
