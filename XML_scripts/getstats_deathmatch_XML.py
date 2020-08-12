@@ -13,6 +13,7 @@ import fileinput
 import os.path
 
 import stat_conf
+import copy
 
 stat_conf.read_config()
 
@@ -213,7 +214,7 @@ for child in root:
                     elements.append(elem)
                     damageElements.append(elem)
                     if elem.target not in xmlPlayersStr:
-                        xmlPlayersStr.append(elem.target)                        
+                        xmlPlayersStr.append(elem.target)
                         pl = Player( "", elem.target, 0, 0, 0 )  #def __init__(self, teamname, name, score, origDelta, teamkills):
                         xmlPlayers.append(pl)
 
@@ -415,6 +416,11 @@ if not options.inputFileJSON is None and options.inputFileJSON != "":
 for pl in xmlPlayers:
     if pl.name == "world":
         continue
+        
+    # exclude players with no kills and no deaths
+    if pl.killsXML == 0 and pl.deathsXML == 0 and pl.suicidesXML == 0:
+        continue
+        
     pl.initPowerUpsByMinutes(minutesPlayedXML)
     pl.initEventsByMinutes(minutesPlayedXML)
     pl.ga = pl.gaXML
@@ -690,6 +696,15 @@ for element in elements:
                 if pl.name == whom:
                     exec("pl.%s_damage_tkn += %d" % (weap, value))
                     exec("pl.%s_damage_tkn_cnt += 1" % (weap))
+                    if weap == "rl":
+                        if len(pl.rl_damages_tkn) > 0 and pl.rl_damages_tkn[len(pl.rl_damages_tkn)-1][2] == 1: # armor 
+                            if pl.rl_damages_tkn[len(pl.rl_damages_tkn)-1][1] == who: # the same whom
+                                pl.rl_damages_tkn[len(pl.rl_damages_tkn)-1][0] += value
+                                pl.rl_damages_tkn[len(pl.rl_damages_tkn)-1][2] = 0
+                            else:
+                                pl.rl_damages_tkn.append([value,who,element.armor]);
+                        else:
+                            pl.rl_damages_tkn.append([value,who,element.armor]);
                     isFoundWhom = True
                     
                     pl.addLifetimeItem(element)
@@ -1368,7 +1383,8 @@ for pl in allplayersByFrags:
     resultString += ("{0:%ds} taken {1:4d} :: {2:100s}\n" % (plNameMaxLen)).format("", pl.damageTkn+pl.damageTknArmor, pl.getWeaponsDamageTkn(pl.damageTkn+pl.damageTknArmor, weaponsCheck))
     resultString += ("{0:%ds} self  {1:4d} :: {2:100s}\n" % (plNameMaxLen)).format("", pl.damageSelf+pl.damageSelfArmor, pl.getWeaponsDamageSelf(pl.damageSelf+pl.damageSelfArmor, weaponsCheck))
     # resultString += ("{0:%ds} avg damage :: {1:100s}\n" % (plNameMaxLen)).format("", pl.getWeaponsAccuracy(weaponsCheck))  TODO
-    resultString += ("{0:%ds} rl skill   :: {1:200s}\n" % (plNameMaxLen)).format("", pl.getRLSkill())
+    resultString += ("{0:%ds} rl gvn     :: {1:200s}\n" % (plNameMaxLen)).format("", pl.getRLSkillGvn())
+    resultString += ("{0:%ds} rl tkn     :: {1:200s}\n" % (plNameMaxLen)).format("", pl.getRLSkillTkn())
     resultString += ("{0:%ds} pickups    :: {1:200s}\n" % (plNameMaxLen)).format("", pl.getWeaponsPickUps())
     resultString += ("{0:%ds} ammo       :: {1:200s}\n" % (plNameMaxLen)).format("", pl.getAmmoPickUps())
     resultString += "\n"
@@ -1578,8 +1594,8 @@ for pl in allplayersByFrags:
     tableRow = HTML.TableRow(cells=[ezstatslib.htmlBold(pl.name),
                                     ezstatslib.htmlBold(pl.kills),
                                     ezstatslib.htmlBold(pl.deaths),
-                                    ezstatslib.htmlBold(pl.gvn / pl.kills),
-                                    ezstatslib.htmlBold(pl.tkn / pl.deaths)])
+                                    ezstatslib.htmlBold(pl.gvn / pl.kills if pl.kills != 0 else 0),
+                                    ezstatslib.htmlBold(pl.tkn / pl.deaths if pl.deaths != 0 else 0)])
         
     for plName in playersNames:
         if pl.name == plName:
@@ -3414,7 +3430,7 @@ for cdate, size, path in sorted(entries, reverse=False):
                         if o == "killStealsDuels":
                             currentJsonPlayer.killStealsDuels = oo[o]
                             currentJsonMatch.killStealsDuels = oo[o]                            
-
+                            
                     isFound = False
                     for plJson in jsonPlayers:
                         if plJson.name == currentJsonPlayer.name:
@@ -3445,7 +3461,9 @@ for cdate, size, path in sorted(entries, reverse=False):
                             
                             for currKey in currentJsonPlayer.duels.keys():
                                 if not currKey in plJson.duels.keys():
-                                    plJson.duels[currKey] = currentJsonPlayer.duels[currKey]
+                                    plJson.duels[currKey] = [0,0]
+                                    plJson.duels[currKey][0] = currentJsonPlayer.duels[currKey][0]
+                                    plJson.duels[currKey][1] = currentJsonPlayer.duels[currKey][1]
                                 else:
                                     plJson.duels[currKey][0] += currentJsonPlayer.duels[currKey][0]
                                     plJson.duels[currKey][1] += currentJsonPlayer.duels[currKey][1]
@@ -3460,16 +3478,18 @@ for cdate, size, path in sorted(entries, reverse=False):
                             plJson.matches[dt] = currentJsonMatch
             
                     if not isFound:
-                        currentJsonPlayer.fragsByMatches.append(currentJsonPlayer.frags)
-                        currentJsonPlayer.fragsByMatchesPairs.append([dt, currentJsonPlayer.frags])
-                        currentJsonPlayer.rankByMatches.append(currentJsonPlayer.frags-currentJsonPlayer.deaths)
-                        currentJsonPlayer.rankByMatchesPairs.append([dt, currentJsonPlayer.frags-currentJsonPlayer.deaths])
+                        newJsonPlayer = copy.deepcopy(currentJsonPlayer)
                         
-                        currentJsonPlayer.resultPlacesByMatches[dt] = currentJsonPlayer.resultPlace
+                        newJsonPlayer.fragsByMatches.append(newJsonPlayer.frags)
+                        newJsonPlayer.fragsByMatchesPairs.append([dt, newJsonPlayer.frags])
+                        newJsonPlayer.rankByMatches.append(newJsonPlayer.frags-newJsonPlayer.deaths)
+                        newJsonPlayer.rankByMatchesPairs.append([dt, newJsonPlayer.frags-newJsonPlayer.deaths])
                         
-                        currentJsonPlayer.matches[dt] = currentJsonMatch
+                        newJsonPlayer.resultPlacesByMatches[dt] = newJsonPlayer.resultPlace
                         
-                        jsonPlayers.append(currentJsonPlayer)
+                        newJsonPlayer.matches[dt] = currentJsonMatch
+                        
+                        jsonPlayers.append(newJsonPlayer)
 
                 
                 
@@ -3691,13 +3711,40 @@ logsf.close()
 
 
 
+def addTableColumn(htmlTable, columnNum, duels):
+    for trow in htmlTable.rows:
+        plName = trow.cells[0].replace("<b>","").replace("</b>","")
+        
+        if not plName in duels.keys():
+            continue
+        
+        kills  = duels[plName][0]
+        deaths = duels[plName][1]
+        
+        cellVal = "%s / %s" % (ezstatslib.htmlBold(kills)  if kills  > deaths else str(kills),
+                               ezstatslib.htmlBold(deaths) if deaths > kills  else str(deaths))
+             
+        cellColor = ""
+        if kills == deaths:
+            cellColor = ezstatslib.BG_COLOR_LIGHT_GRAY
+        elif kills > deaths:
+            cellColor = ezstatslib.BG_COLOR_GREEN
+        else:
+            cellColor = ezstatslib.BG_COLOR_RED
+         
+        trow.cells[columnNum].text = cellVal
+        trow.cells[columnNum].bgcolor = cellColor
+        
 
-
+currentDatetime = datetime.now()
 # PLAYERS PAGES
 for plJson in jsonPlayers:
     playerPagePath = ezstatslib.REPORTS_FOLDER + plJson.name + ".html"
 
-    playerText = "<h1>===== %s =====</h1>" % (plJson.name)
+    playerText = ""
+    
+    playerText += "<i><p style=\"text-align:right;font-size: 4\">Last update: %s</p></i>" % (str(currentDatetime))
+    playerText += "<h1><p style=\"text-align:center;\"> ===== %s =====</p></h1>" % (plJson.name)
     playerText += "\t%s: matches:%d [%d], frags:%d, deaths: %d, suicides: %d, ga: %d, ya: %d, ra: %d, mh: %d" % (plJson.name, plJson.matchesPlayed, len(plJson.matches), plJson.frags, plJson.deaths, plJson.suicides, plJson.ga, plJson.ya, plJson.ra, plJson.mh)
     
     playerText += "<hr>"
@@ -3742,6 +3789,94 @@ for plJson in jsonPlayers:
     #playerText += "<br>\n"
     playerText += "\tduels: %s" % (plJson.duels)
     playerText += "<br>\n"
+        
+    headerRow=['Name', 'Last match', 'Last 5 matches', 'Last 10 matches', 'Total']
+    colAlign=[]
+    for i in xrange(len(headerRow)):
+        colAlign.append("center")
+
+    htmlTable = HTML.Table(header_row=headerRow, border="1", cellspacing="3", col_align=colAlign,
+                       style="font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 12pt;")
+                       
+    totalNum = len(plJson.duels.keys())
+    for duelKey in plJson.duels.keys():
+        if duelKey == plJson.name:
+            continue
+    
+        tableRow = HTML.TableRow(cells=[ezstatslib.htmlBold(duelKey)])
+        for i in xrange(len(headerRow)-1):
+            tableRow.cells.append( HTML.TableCell("") )
+        htmlTable.rows.append(tableRow)        
+        
+    sortedDTs = sorted(plJson.matches.keys(), reverse=True)
+    lastDuels = plJson.matches[ sortedDTs[0] ].duels
+    
+    # ezstatslib.logError("== %s ==\n" % (plJson.name))
+    # for currKey in plJson.matches[ sortedDTs[0] ].duels:
+            # ezstatslib.logError("currKey: %s, %d - %d\n" % (currKey, plJson.matches[ sortedDTs[0] ].duels[currKey][0], plJson.matches[ sortedDTs[0] ].duels[currKey][1]))
+    
+    # ezstatslib.logError("------------------\n")
+    
+    # for currKey in plJson.matches[ sortedDTs[1] ].duels:
+            # ezstatslib.logError("currKey: %s, %d - %d\n" % (currKey, plJson.matches[ sortedDTs[1] ].duels[currKey][0], plJson.matches[ sortedDTs[1] ].duels[currKey][1]))
+            
+    
+    addTableColumn(htmlTable, 1, lastDuels)
+    matchNum = 1
+    
+    while matchNum <= 5 and matchNum < len(sortedDTs):
+    
+        for currKey in plJson.matches[ sortedDTs[matchNum] ].duels:
+            ezstatslib.logError("currKey: %s, %d - %d\n" % (currKey, plJson.matches[ sortedDTs[matchNum] ].duels[currKey][0], plJson.matches[ sortedDTs[matchNum] ].duels[currKey][1]))
+        
+        for currKey in plJson.matches[ sortedDTs[matchNum] ].duels:
+            if not currKey in lastDuels.keys():
+                lastDuels[currKey] = plJson.matches[ sortedDTs[matchNum] ].duels[currKey]
+            else:
+                lastDuels[currKey][0] += plJson.matches[ sortedDTs[matchNum] ].duels[currKey][0]
+                lastDuels[currKey][1] += plJson.matches[ sortedDTs[matchNum] ].duels[currKey][1]
+        matchNum += 1
+                
+    addTableColumn(htmlTable, 2, lastDuels)
+    
+    while matchNum <= 10 and matchNum < len(sortedDTs):
+        for currKey in plJson.matches[ sortedDTs[matchNum] ].duels:
+            if not currKey in lastDuels.keys():
+                lastDuels[currKey] = plJson.matches[ sortedDTs[matchNum] ].duels[currKey]
+            else:
+                lastDuels[currKey][0] += plJson.matches[ sortedDTs[matchNum] ].duels[currKey][0]
+                lastDuels[currKey][1] += plJson.matches[ sortedDTs[matchNum] ].duels[currKey][1]
+        matchNum += 1        
+    addTableColumn(htmlTable, 3, lastDuels)
+    
+    addTableColumn(htmlTable, 4, plJson.duels)
+
+    # for duelKey in plJson.duels.keys():
+        # if duelKey == plJson.name:
+            # continue
+            
+        # tableRow = HTML.TableRow(cells=[ezstatslib.htmlBold(duelKey)])
+        
+        # kills  = plJson.duels[duelKey][0]
+        # deaths = plJson.duels[duelKey][1]
+        
+        # cellVal = "%s / %s" % (ezstatslib.htmlBold(kills)  if kills  > deaths else str(kills),
+                               # ezstatslib.htmlBold(deaths) if deaths > kills  else str(deaths))
+            
+        # cellColor = ""
+        # if kills == deaths:
+            # cellColor = ezstatslib.BG_COLOR_LIGHT_GRAY
+        # elif kills > deaths:
+            # cellColor = ezstatslib.BG_COLOR_GREEN
+        # else:
+            # cellColor = ezstatslib.BG_COLOR_RED
+        
+        # tableRow.cells.append( HTML.TableCell(cellVal, bgcolor=cellColor) )
+           
+        # htmlTable.rows.append(tableRow)  
+
+    playerText += str(htmlTable)
+    
     playerText += "\tkillStealDuels: %s" % (plJson.killStealsDuels)
     playerText += "<hr>\n"
     
