@@ -37,7 +37,7 @@ possibleColors = [HtmlColor.COLOR_RED,
                   HtmlColor.COLOR_CYAN,
                   HtmlColor.COLOR_MAGENTA]
 
-CURRENT_VERSION = "1.25"
+CURRENT_VERSION = "1.26"
                   
 LOG_TIMESTAMP_DELIMITER = " <-> "
 
@@ -51,6 +51,7 @@ TEAM_LOGS_INDEX_FILE_NAME = "teamlogs.html"
 LOGS_BY_MAP_FILE_NAME = "logs_by_maps.html"
 TOURNAMENT_TABLE_FILE_NAME = "ezquakestats/tournament_table.html"
 TOTALS_FILE_NAME = "totals.html"
+ALLPLAYERS_FILE_NAME = "allplayers.html"
 REPORTS_FOLDER = "../";
 
 NEW_GIF_TAG = "<img src=\"new2.gif\" alt=\"New\" style=\"width:48px;height:36px;\">";
@@ -2158,6 +2159,36 @@ HTML_SCRIPT_HIGHCHARTS_PLAYER_LIFETIME_DEATH_LINE_TEMPLATE = "  {color: 'LINE_CO
   
 # =========================================================================================================================================================    
   
+HTML_SCRIPT_ALL_PLAYERS_RATING_TABLE_ROW = \
+"<tr style=\"height:80px;text-align:center\">\n" \
+"<td style=\"width:80px\">\n" \
+"<img src=\"ezquakestats\img\\total_page_imgs\PARAMETERNAME_1_1_noBG.png\" alt=\"PARAMETERDESCRIPTION\" title=\"PARAMETERDESCRIPTION\" width=\"65\" height=\"65\">\n" \
+"</td>\n" \
+"<td style=\"width:120px;text-align:right\">\n" \
+"<img src=\"ezquakestats\img\\total_page_imgs\medal1_noBG.png\" alt=\"PARAMETERDESCRIPTION\" title=\"PARAMETERDESCRIPTION\" width=\"36\" height=\"44\">\n" \
+"</td>\n" \
+"<td style=\"width:20px;\"></td>\n" \
+"<td style=\"width:200px; text-align:left\">\n" \
+"<p>GOLD_PLAYER_NAME</p>\n" \
+"</td>\n" \
+"<td style=\"width:120px;text-align:right\">\n" \
+"<img src=\"ezquakestats\img\\total_page_imgs\medal2_noBG.png\" alt=\"PARAMETERDESCRIPTION\" title=\"PARAMETERDESCRIPTION\" width=\"36\"  height=\"44\">\n" \
+"</td>\n" \
+"<td style=\"width:20px;\"></td>\n" \
+"<td style=\"width:200px; text-align:left\">\n" \
+"<p>SILVER_PLAYER_NAME</p>\n" \
+"</td>\n" \
+"<td style=\"width:120px;text-align:right\">\n" \
+"<img src=\"ezquakestats\img\\total_page_imgs\medal3_noBG.png\" alt=\"PARAMETERDESCRIPTION\" title=\"PARAMETERDESCRIPTION\" width=\"36\" height=\"44\">\n" \
+"</td>\n" \
+"<td style=\"width:20px;\"></td>\n" \
+"<td style=\"width:200px; text-align:left\">\n" \
+"<p>BRONZE_PLAYER_NAME</p>\n" \
+"</td>\n" \
+"</tr>\n"
+  
+  
+  
 BG_COLOR_GRAY  = "#bfbfbf"
 BG_COLOR_LIGHT_GRAY = "#e6e6e6"
 BG_COLOR_GREEN = "#00ff00"
@@ -3660,6 +3691,7 @@ AchievementType = enum( LONG_LIVE  = 1, #"Long Live and Prosper",  # the 1st 30 
                         COMBO_TRIPLE_KILL = 53,  # "Three enemies with a single shot" : "killed %s, %s and %s with one %s shot!"   #three kills with on shot  #XML_SPECIFIC    DONE
                         KILLSTEAL_STEALER = 54,  # "King of theft" : "stole %d kills" # maximum kill steals - stealer                                           #DEATHMATCH_SPECIFIC   DONE
                         KILLSTEAL_VICTIM = 55,   # "Too unlucky and carefree..." : "honestly earned kills were stolen %d times" # maximum kill steals - victim  #DEATHMATCH_SPECIFIC   DONE
+                        FAST_AND_FURIOUS = 56,   # "Fast and Furious!" : "the fastest player with %d max and %d avg speed"      DONE
                         
                                             )
 
@@ -3824,6 +3856,8 @@ class Achievement:
             return "King of theft"
         if self.achtype == AchievementType.KILLSTEAL_VICTIM:
             return "Too unlucky and carefree..."
+        if self.achtype == AchievementType.FAST_AND_FURIOUS:
+            return "Fast and Furious!"
 
     # AchievementLevel = enum(UNKNOWN=0, BASIC_POSITIVE=1, BASIC_NEGATIVE=2, ADVANCE_POSITIVE=3, ADVANCE_NEGATIVE=5, RARE_POSITIVE=6, RARE_NEGATIVE=7, ULTRA_RARE=8)
     def level(self):
@@ -3856,7 +3890,8 @@ class Achievement:
            self.achtype == AchievementType.CHILD_LOVER        or \
            self.achtype == AchievementType.GL_LOVER           or \
            self.achtype == AchievementType.COMBO_KAMIKAZE     or \
-           self.achtype == AchievementType.KILLSTEAL_STEALER:
+           self.achtype == AchievementType.KILLSTEAL_STEALER  or \
+           self.achtype == AchievementType.FAST_AND_FURIOUS:
             return AchievementLevel.ADVANCE_POSITIVE            
             
         if self.achtype == AchievementType.SUICIDE_KING    or \
@@ -4069,6 +4104,8 @@ class Achievement:
             return path + "ach_killsteal_stealer.png"
         if self.achtype == AchievementType.KILLSTEAL_VICTIM:
             return path + "ach_killsteal_victim.png"
+        if self.achtype == AchievementType.FAST_AND_FURIOUS:
+            return path + "ach_fast_and_furious.png"
 
         # temp images
         if self.achtype == AchievementType.HUNDRED_KILLS:
@@ -4219,6 +4256,25 @@ def calculateCommonAchievements(allplayers, headToHead, minutesPlayed, isTeamGam
                 pl.achievements.append( Achievement(AchievementType.KILLSTEAL_STEALER, "stole %d kills" % (len(pl.killsteals_stealer))) )
             if maxStealsVictim >= 3 and len(pl.killsteals_victim) == maxStealsVictim:
                 pl.achievements.append( Achievement(AchievementType.KILLSTEAL_VICTIM, "honestly earned kills were stolen %d times" % (len(pl.killsteals_victim))) )
+                
+    # FAST_AND_FURIOUS
+    maxSpeedMaxVal = -1
+    avgSpeedMaxVal = -1
+    maxSpeedMaxPlayer = ""
+    avgSpeedMaxPlayer = ""
+    for pl in allplayers:
+        if pl.speed_max >= maxSpeedMaxVal:
+            maxSpeedMaxVal = pl.speed_max
+            maxSpeedMaxPlayer = pl.name
+        if pl.speed_avg >= avgSpeedMaxVal:
+            avgSpeedMaxVal = pl.speed_avg
+            avgSpeedMaxPlayer = pl.name
+    
+    if maxSpeedMaxPlayer == avgSpeedMaxPlayer:
+        for pl in allplayers:
+            if pl.name == maxSpeedMaxPlayer:
+                pl.achievements.append( Achievement(AchievementType.FAST_AND_FURIOUS, "the fastest player with %d max and %d avg speed" % (pl.speed_max, pl.speed_avg)) )
+            
                 
 class Team:
     def __init__(self, teamname):
