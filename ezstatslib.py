@@ -37,7 +37,7 @@ possibleColors = [HtmlColor.COLOR_RED,
                   HtmlColor.COLOR_CYAN,
                   HtmlColor.COLOR_MAGENTA]
 
-CURRENT_VERSION = "1.26"
+CURRENT_VERSION = "1.27"
                   
 LOG_TIMESTAMP_DELIMITER = " <-> "
 
@@ -52,6 +52,7 @@ LOGS_BY_MAP_FILE_NAME = "logs_by_maps.html"
 TOURNAMENT_TABLE_FILE_NAME = "ezquakestats/tournament_table.html"
 TOTALS_FILE_NAME = "totals.html"
 ALLPLAYERS_FILE_NAME = "allplayers.html"
+ALLACHIEVEMENTS_FILE_NAME = "allachievements.html"
 REPORTS_FOLDER = "../";
 
 NEW_GIF_TAG = "<img src=\"new2.gif\" alt=\"New\" style=\"width:48px;height:36px;\">";
@@ -61,7 +62,15 @@ SKIPED_LINES_FILE_NAME = "skiped_lines"
 
 HTML_CURRENT_VERSION = "<!-- CURRENT_VERSION: " + CURRENT_VERSION + " -->\n"
 
-HTML_HEADER_STR = "<!DOCTYPE html>\n<html>\n<head>\n<link rel=\"icon\" type=\"image/png\" href=\"ezquakestats/img/quake-icon.png\"/>\n" + HTML_CURRENT_VERSION + "</head>\n<body>\n<pre>"
+HTML_BODY_OPEN = "<body onload=\"onPageLoad();\">\n"
+
+HTML_SCRIPT_ON_PAGE_LOAD_FUNCTION = \
+    "function onPageLoad() {\n" \
+    "FUNCTIONS" \
+    "}\n"
+    
+
+HTML_HEADER_STR = "<!DOCTYPE html>\n<html>\n<head>\n<link rel=\"icon\" type=\"image/png\" href=\"ezquakestats/img/quake-icon.png\"/>\n" + HTML_CURRENT_VERSION + "<script>" + HTML_SCRIPT_ON_PAGE_LOAD_FUNCTION.replace("FUNCTIONS","") + "</script>" + "</head>\n" + HTML_BODY_OPEN + "<pre>"
 HTML_FOOTER_STR = "</pre>\n</body>\n</html>"
 
 HTML_HEADER_SCRIPT_SECTION = \
@@ -71,29 +80,56 @@ HTML_HEADER_SCRIPT_SECTION = \
     "<link rel=\"icon\" type=\"image/png\" href=\"ezquakestats/img/quake-icon.png\" />" \
     "<script type=\"text/javascript\" src=\"https://ajax.googleapis.com/ajax/libs/jquery/1.4.4/jquery.min.js\"></script>\n" \
     "<script type=\"text/javascript\" src=\"https://www.gstatic.com/charts/loader.js\"></script>\n" \
-    "<style>\n" \
-    ".tooltip {position:absolute;z-index:1070;display:block;font-size:12px;line-height:1.4;visibility:visible;filter:alpha(opacity=0);opacity:0}\n" \
-    ".tooltip.in{filter:alpha(opacity=90);opacity:.9}\n" \
-    ".tooltip.top{padding:5px 0;margin-top:-3px}.\n" \
-    "tooltip.right{padding:0 5px;margin-left:3px}\n" \
-    ".tooltip.bottom{padding:5px 0;margin-top:3px}\n" \
-    ".tooltip.left{padding:0 5px;margin-left:-3px}\n" \
-    ".tooltip-inner{max-width:200px;padding:3px 8px;color:#fff;text-align:center;text-decoration:none;background-color:#000;border-radius:4px}\n" \
-    ".tooltip-arrow{position:absolute;width:0;height:0;border-color:transparent;border-style:solid}\n" \
-    ".tooltip.top \n" \
-    ".tooltip-arrow{bottom:0;left:50%;margin-left:-5px;border-width:5px 5px 0;border-top-color:#000}\n" \
-    ".tooltip.top-left \n" \
-    ".tooltip-arrow{bottom:0;left:5px;border-width:5px 5px 0;border-top-color:#000}\n" \
-    ".tooltip.top-right .tooltip-arrow{right:5px;bottom:0;border-width:5px 5px 0;border-top-color:#000}\n" \
-    ".tooltip.right .tooltip-arrow{top:50%;left:0;margin-top:-5px;border-width:5px 5px 5px 0;border-right-color:#000}\n" \
-    ".tooltip.left .tooltip-arrow{top:50%;right:0;margin-top:-5px;border-width:5px 0 5px 5px;border-left-color:#000}\n" \
-    ".tooltip.bottom .tooltip-arrow{top:0;left:50%;margin-left:-5px;border-width:0 5px 5px;border-bottom-color:#000}\n" \
-    ".tooltip.bottom-left .tooltip-arrow{top:0;left:5px;border-width:0 5px 5px;border-bottom-color:#000}\n" \
-    ".tooltip.bottom-right .tooltip-arrow{top:0;right:5px;border-width:0 5px 5px;border-bottom-color:#000}\n" \
-    "</style>\n" \
     "<link href=\"http://seiyria.com/bootstrap-slider/css/bootstrap-slider.css\" rel=\"stylesheet\">\n"\
+    "<style>\n" \
+    "SLIDER_STYLE" \
+    "</style>\n" \
     "<script type=\"text/javascript\">\n"
-    
+
+HTML_SLIDER_STYLE_HORIZONTAL = \
+    ".slider-handle::after{\n" \
+    "    content: attr(aria-valuenow);\n" \
+    "    position: absolute;\n" \
+    "    bottom: calc(100% + 0.5em);\n" \
+    "    left: 50%;\n" \
+    "    transform: translateX(-50%);\n" \
+    "    font-size: 0.95em;\n" \
+    "    font-weight: 900;\n" \
+    "    color: #393f50;\n" \
+    "    background-color: white;\n" \
+    "    box-shadow: 0px 0px 9px 0px rgba(182, 182, 182, 0.8);\n" \
+    "    display: flex;\n" \
+    "    justify-content: center;\n" \
+    "    align-items: center;\n" \
+    "    border-radius: 0.5em;\n" \
+    "    width: 4em;\n" \
+    "    height: 2.5em;\n" \
+    "}\n" \
+    "   .slider.slider-horizontal {\n" \
+    "       width: 80%;\n" \
+    "       height: 20px;\n" \
+    "  }\n"   
+
+HTML_SLIDER_STYLE_VERTICAL = \
+" .slider-handle::after{\n" \
+"     content: attr(aria-valuenow);\n" \
+"     position: absolute;\n" \
+"     bottom: calc(100% + 0.5em);\n" \
+"     left: 50%;\n" \
+"     transform: translateY(115%)  translateX(-130%);\n" \
+"     font-size: 0.95em;\n" \
+"     font-weight: 900;\n" \
+"     color: #393f50;\n" \
+"     background-color: white;\n" \
+"     box-shadow: 0px 0px 9px 0px rgba(182, 182, 182, 0.8);\n" \
+"     display: flex;\n" \
+"     justify-content: center;\n" \
+"     align-items: center;\n" \
+"     border-radius: 0.5em;\n" \
+"     width: 2.0em;\n" \
+"     height: 1.8em;\n" \
+" }\n"
+
 HTML_HEADER_SCRIPT_SECTION = HTML_HEADER_SCRIPT_SECTION.replace("HTML_CURRENT_VERSION_PLACE", HTML_CURRENT_VERSION)   
 
 HTML_HEADER_SCRIPT_GOOGLE_CHARTS_LOAD = \
@@ -233,7 +269,8 @@ HTML_SCRIPT_MAIN_STATS_BARS_FUNCTION = \
     "    minValue: 0,\n" \
     "  },\n" \
     "  vAxis: {\n" \
-    "    title: ''\n" \
+    "    title: '',\n" \
+    "    maxValue: MAX_VALUE,\n" \
     "  },\n" \
     "  annotations: {\n" \
     "    alwaysOutside: true,\n" \
@@ -835,6 +872,10 @@ HTML_SCRIPT_ALL_STREAK_TIMELINE_DIV_TAG = \
   "        <tr style=\"height: 30px;\"></tr>\n" \
   "      </table>\n"
 #  "<input type=\"range\" min=\"1\" max=\"15\" step=\"1\" value=\"3\" size=\"100\" onchange=\"drawAllStreakTimelines(this.value)\">\n"
+  
+HTML_SCRIPT_ALL_PLAYERS_DUELS_TABLE_DIV_TAG = \
+ "      <div><input id=\"all_players_duels_slider\"></div>\n" \
+ "      DUELS_TABLE\n"
 
 # =========================================================================================================================================================
 
@@ -1065,12 +1106,18 @@ HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_TICK_POSITIONS = \
 "},\n" \
 "tickPositions: [TICK_POSITIONS_VALS],\n"
 
+HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE_BEGIN = \
+"    plotLines: [\n"
+
 HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE = \
-"    plotLines: [{\n" \
-"        color: '#FF0000', // Red\n" \
+"    {\n" \
+"        color: 'VERTICAL_LINE_COLOR',\n" \
 "        width: 7,\n" \
 "        value: VERTICAL_LINE_POS // Position, you'll have to translate this to the values on your x axis\n" \
-"    }]\n"
+"    },\n"
+
+HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE_END = \
+"    ]\n"
 
 # =========================================================================================================================================================
 # "            categories: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']\n" \
@@ -1506,7 +1553,7 @@ HTML_EXPAND_POWER_UPS_CHECKBOX_TAG = "<input type=\"checkbox\" id=\"expandPowerU
 HTML_HEAD_FOLDING_LINKS = \
   "<link rel='stylesheet' id='symple_shortcode_styles-css'  href='symple_shortcodes_styles.css' type='text/css' media='all' />\n"
 
-HTML_SCRIPT_SECTION_FOOTER = "</script>\n" + HTML_HEAD_FOLDING_LINKS + "</head>\n<body>\n<pre>"
+HTML_SCRIPT_SECTION_FOOTER = "</script>\n" + HTML_HEAD_FOLDING_LINKS + "</head>\n" + HTML_BODY_OPEN + "<pre>"
 
 HTML_FOOTER_NO_PRE = "</body>\n</html>"
 
@@ -1521,25 +1568,106 @@ HTML_BODY_FOLDING_SCRIPT = \
   "<script src=\"https://code.highcharts.com/modules/accessibility.js\"></script>\n" \
   "<script src=\"https://code.highcharts.com/modules/series-label.js\"></script>\n" \
   "<script src=\"https://code.highcharts.com/modules/export-data.js\"></script>\n" \
-  "<script type='text/javascript'>\n" \
-  "  var timelineSliderOnChange = function() { drawAllStreakTimelines(timelineSliderObj.getValue()); console.log(timelineSliderObj.getValue()) }\n" \
-  "  var timelineSliderObj = $('#timeline_slider').slider({\n" \
-  "   min  : 1,\n" \
-  "   max  : 25,\n" \
-  "  value: 3,\n" \
-  "  ticks: [1,5,10,15,20],\n" \
-  "  ticks_labels: ['1','5','10','15','20'],\n" \
-  "  orientation: 'vertical',\n" \
-  "  tooltip_position:'left',\n" \
-  "  tooltip: 'always'\n" \
-  "}).on('change', timelineSliderOnChange).data('slider');\n" \
-  "</script>" \
   "<script type='text/javascript'>" \
   "jQuery(function($){$(document).ready(function(){$(\"h1.symple-toggle-trigger\").click(function(){$(this).toggleClass(\"active\").next().slideToggle(\"fast\");return false;});});});\n" \
   "jQuery(function($){$(document).ready(function(){$(\"h2.symple-toggle-trigger\").click(function(){$(this).toggleClass(\"active\").next().slideToggle(\"fast\");return false;});});});\n" \
   "jQuery(function($){$(document).ready(function(){$(\"h3.symple-toggle-trigger\").click(function(){$(this).toggleClass(\"active\").next().slideToggle(\"fast\");return false;});});});\n" \
   "</script>\n"
 
+HTML_BODY_SLIDER_SCRIPT = \
+  "<script type='text/javascript'>\n" \
+  "  var timelineSliderOnChange = function() { SLIDER_ONCHANGE_FUNC_NAME(timelineSliderObj.getValue()); console.log(timelineSliderObj.getValue()) }\n" \
+  "  var timelineSliderObj = $('#SLIDER_NAME').slider({\n" \
+  "   min  : 1,\n" \
+  "   max  : SLIDER_MAX_VALUE,\n" \
+  "  value : SLIDER_DEFAULT_VALUE,\n" \
+  "  ticks: [SLIDER_TICKS],\n" \
+  "  ticks_labels: [SLIDER_LABELS],\n" \
+  "  ticks_positions: [SLIDER_POSITIONS]," \
+  "  orientation: 'SLIDER_ORIENTATION',\n" \
+  "  tooltip_position: 'left',\n" \
+  "  tooltip: 'hide'\n" \
+  "}).on('change', timelineSliderOnChange).data('slider');\n" \
+  "</script>" \
+ 
+def GET_TIMELINE_SLIDER_SCRIPT():
+    res = HTML_BODY_SLIDER_SCRIPT
+    res = res.replace("SLIDER_ONCHANGE_FUNC_NAME", "drawAllStreakTimelines")
+    res = res.replace("SLIDER_NAME", "timeline_slider")    
+    res = res.replace("SLIDER_MAX_VALUE", "25")
+    res = res.replace("SLIDER_DEFAULT_VALUE", "3")
+    res = res.replace("SLIDER_TICKS", "1,5,10,15,20")
+    res = res.replace("SLIDER_LABELS", "'1','5','10','15','20'")
+    res = res.replace("SLIDER_POSITIONS", "1,25,50,75,100")
+    res = res.replace("SLIDER_ORIENTATION", "vertical")
+    return res
+    
+def GET_ALLPLAYERS_DUELS_TABLE_SLIDER_SCRIPT(maxVal, ticks=None, defVal = 3):
+    if ticks == None:
+        # generate ticks
+        ticks = []
+        i = 3
+        while i < maxVal:
+            ticks.append(i)
+            i += maxVal / 5
+        ticks.append(i)
+
+    ticksStr = ""
+    ticksLabelsStr = ""
+    ticksPositionsStr = ""
+    for tick in ticks:
+        ticksStr += "%d," % (tick)
+        ticksLabelsStr += "'%d'," % (tick)
+        ticksPositionsStr += "%f," % ((tick*100)/maxVal)
+    ticksStr = ticksStr[:-1]
+    ticksLabelsStr = ticksLabelsStr[:-1]
+    ticksPositionsStr = ticksPositionsStr[:-1]
+        
+    res = HTML_BODY_SLIDER_SCRIPT
+    res = res.replace("SLIDER_ONCHANGE_FUNC_NAME", "drawDuelsTable")
+    res = res.replace("SLIDER_NAME", "all_players_duels_slider")
+    res = res.replace("SLIDER_MAX_VALUE", "%d" % (maxVal))
+    res = res.replace("SLIDER_DEFAULT_VALUE", "%d" % (defVal))
+    res = res.replace("SLIDER_TICKS", ticksStr)
+    res = res.replace("SLIDER_LABELS", ticksLabelsStr)
+    res = res.replace("SLIDER_POSITIONS", ticksPositionsStr)
+    res = res.replace("SLIDER_ORIENTATION", "horizontal")
+    return res    
+    
+HTML_SCRIPT_ALLPLAYERS_DUELS_TABLE_FUNCTION = \
+    "function drawDuelsTable(num) {\n" \
+    "if (num == undefined) { num = 3 }\n" \
+    "  var table = document.getElementById(\"duels_table\")  \n" \
+"  for (var i1 = 0; i1 < table.rows.length;i1++)\n" \
+"  {\n" \
+"      for (var i2 = 0; i2 < table.rows[i1].cells.length;i2++)\n" \
+"      {\n" \
+"           table.rows[i1].cells.item(i2).style.display = \"\";\n" \
+"      }\n" \
+"  }\n" \
+"  \n" \
+"  for (var i = 0; i < table.rows.length;i++)\n" \
+"  {\n" \
+"    var plName = table.rows[i].children[0].innerText\n" \
+"    plName = plName.replace(/(\\r\\n|\\n|\\r)/gm, \"\");\n" \
+"    var plMatchesCnt = parseInt(table.rows[i].children[1].innerText)\n" \
+"    \n" \
+"    if (plMatchesCnt < num)\n" \
+"    {\n" \
+"        for (var i1 = 0; i1 < table.rows.length;i1++)\n" \
+"        {\n" \
+"            for (var i2 = 0; i2 < table.rows[i1].cells.length;i2++)\n" \
+"            {\n" \
+"                if (table.rows[i1].cells.item(i2).id == plName || i1 == i || (i1 == 0 && table.rows[i1].cells.item(i2).innerText == plName))\n" \
+"                {\n" \
+"                    table.rows[i1].cells.item(i2).style.display = \"none\";\n" \
+"                }\n" \
+"            }\n" \
+"        }\n" \
+"    }\n" \
+"  }\n" \
+   "}"    
+    
 # =========================================================================================================================================================
   
 HTML_SCRIPT_HIGHCHARTS_TOTALS_FRAGS_PROGRESS_DIV_TAG = "<div id=\"highchart_totals_frags\" style=\"min-width: 310px; height: 500px; margin: 0 auto\"></div>"
@@ -2187,7 +2315,338 @@ HTML_SCRIPT_ALL_PLAYERS_RATING_TABLE_ROW = \
 "</td>\n" \
 "</tr>\n"
   
-  
+# =========================================================================================================================================================      
+
+HTML_ALLACHIEVEMENTS_PAGE_STYLE = \
+"<style>\n" \
+".abs,\n" \
+"h2:after,\n" \
+".cards .card figcaption,\n" \
+".cards .card initialcaption,\n" \
+".cards .card:after,\n" \
+".news .card figcaption,\n" \
+".news .card:after,\n" \
+".news .article figcaption {\n" \
+"  position: absolute;\n" \
+"}\n" \
+".rel,\n" \
+"h2,\n" \
+"h2 strong,\n" \
+".cards .card,\n" \
+".news .card,\n" \
+".news .article {\n" \
+"  position: relative;\n" \
+"}\n" \
+"\n" \
+".rel,\n" \
+"h3,\n" \
+".cards .card,\n" \
+".news .card,\n" \
+".news .article {\n" \
+"  position: relative;\n" \
+"}\n" \
+"\n" \
+".fix {\n" \
+"  position: fixed;\n" \
+"}\n" \
+".dfix {\n" \
+"  display: inline;\n" \
+"}\n" \
+".dib {\n" \
+"  display: inline-block;\n" \
+"}\n" \
+".db {\n" \
+"  display: block;\n" \
+"}\n" \
+".dn {\n" \
+"  display: none;\n" \
+"}\n" \
+".df,\n" \
+".cards,\n" \
+".news {\n" \
+"  display: flex;\n" \
+"}\n" \
+".dif {\n" \
+"  display: inline-flex;\n" \
+"}\n" \
+".dg {\n" \
+"  display: grid;\n" \
+"}\n" \
+".dig {\n" \
+"  display: inline-grid;\n" \
+"}\n" \
+".vm,\n" \
+"h2,\n" \
+"h2 strong,\n" \
+"h2 span {\n" \
+"  vertical-align: middle;\n" \
+"}\n" \
+"body {\n" \
+"  background: #24282f;\n" \
+"  font-family: 'Alegreya Sans';\n" \
+"}\n" \
+".wrapper {\n" \
+"  padding: 15px;\n" \
+"}\n" \
+"h2 {\n" \
+"  padding: 10px;\n" \
+"  padding-left: 15px;\n" \
+"  color: #ccc;\n" \
+"  margin: 0;\n" \
+"}\n" \
+"\n" \
+"h3 {\n" \
+"    padding: 8px;\n" \
+"    padding-left: 20px;\n" \
+"    align-content: center;\n" \
+"    text-align: center;\n" \
+"    vertical-align: top;\n" \
+"    font-size: 22px;\n" \
+"}\n" \
+"\n" \
+"h2 strong {\n" \
+"  z-index: 2;\n" \
+"  background: #24282f;\n" \
+"  padding: 4px 8px;\n" \
+"}\n" \
+"h2 span {\n" \
+"  font-size: 0.7em;\n" \
+"  color: #aaa;\n" \
+"  margin-left: 10px;\n" \
+"}\n" \
+"h2:after {\n" \
+"  content: '';\n" \
+"  z-index: 1;\n" \
+"  bottom: 50%;\n" \
+"  margin-bottom: -2px;\n" \
+"  height: 2px;\n" \
+"  left: 0;\n" \
+"  right: 0;\n" \
+"  background: #373d47;\n" \
+"}\n" \
+".cards,\n" \
+".news {\n" \
+"  flex-flow: row wrap;\n" \
+"}\n" \
+".cards .card,\n" \
+".news .card {\n" \
+"  margin: 15px;\n" \
+"  width: 170px;\n" \
+"  height: 440px;\n" \
+"  overflow: hidden;\n" \
+"  box-shadow: 0 25px 20px rgba(0,0,0,1.8);\n" \
+"  transform-origin: center top;\n" \
+"  transform-style: preserve-3d;\n" \
+"  transform: translateZ(0);\n" \
+"  transition: 0.3s;\n" \
+"}\n" \
+".cards .card img,\n" \
+".news .card img {\n" \
+"  width: 150px;\n" \
+"  vertical-align: center;\n" \
+"}\n" \
+".cards .card figcaption,\n" \
+".news .card figcaption {\n" \
+"bottom: 0;\n" \
+"    left: 0;\n" \
+"    right: 0;\n" \
+"    padding: 20px;\n" \
+"    padding-bottom: 30px;\n" \
+"    font-size: 15px;\n" \
+"    background: none;\n" \
+"    color: #fff;\n" \
+"    transform: translateY(100%);\n" \
+"    transition: 0.3s;\n" \
+"    text-align: center;\n" \
+"}\n" \
+"\n" \
+".cards .card initialcaption\n" \
+"{\n" \
+"bottom: 0;\n" \
+"    left: 0;\n" \
+"    right: 0;\n" \
+"    padding: 14px;\n" \
+"    padding-bottom: 10px;\n" \
+"    font-size: 17px;\n" \
+"    background: none;\n" \
+"    color: #fff;\n" \
+"    transform: translateY(0%);\n" \
+"    transition: 0.3s;\n" \
+"    text-align: center;\n" \
+"}\n" \
+"\n" \
+".cards .card:after,\n" \
+".news .card:after {\n" \
+"  content: '';\n" \
+"  z-index: 10;\n" \
+"  width: 200%;\n" \
+"  height: 100%;\n" \
+"  top: -90%;\n" \
+"  left: -50px;\n" \
+"  opacity: 0.1;\n" \
+"  transform: rotate(45deg);\n" \
+"  background: linear-gradient(to top, transparent, #fff 25%, rgba(255,255,255,0.5));\n" \
+"  transition: 1.0s;\n" \
+"}\n" \
+".cards .card:hover,\n" \
+".news .card:hover,\n" \
+".cards .card:focus,\n" \
+".news .card:focus,\n" \
+".cards .card:active,\n" \
+".news .card:active {\n" \
+"  box-shadow: 0 8px 16px 10px rgba(0,0,0,0.9);\n" \
+"  transform: translateY(-7px) scale(1.07) rotateX(5deg);\n" \
+"}\n" \
+"\n" \
+".cards .card:hover figcaption,\n" \
+".news .card:hover figcaption,\n" \
+".cards .card:focus figcaption,\n" \
+".news .card:focus figcaption,\n" \
+".cards .card:active figcaption,\n" \
+".news .card:active figcaption {\n" \
+"  transform: none;\n" \
+"}\n" \
+"\n" \
+".cards .card:hover initialcaption,\n" \
+".cards .card:focus initialcaption,\n" \
+".cards .card:active initialcaption {\n" \
+"  transform: translateY(100%);\n" \
+"}\n" \
+"\n" \
+"\n" \
+".cards .card:hover:after,\n" \
+".news .card:hover:after,\n" \
+".cards .card:focus:after,\n" \
+".news .card:focus:after,\n" \
+".cards .card:active:after,\n" \
+".news .card:active:after {\n" \
+"  transform: rotate(55deg);\n" \
+"  top: -60%;\n" \
+"  opacity: 0.15;\n" \
+"}\n" \
+"\n" \
+".cards .card:hover:after initialcaption,\n" \
+".cards .card:focus:after initialcaption,\n" \
+".cards .card:active:after initialcaption\n" \
+"{\n" \
+"  transform: rotate(85deg);\n" \
+"  top: -70%;\n" \
+"  opacity: 0.15;\n" \
+"}\n" \
+"\n" \
+".news .article {\n" \
+"  overflow: hidden;\n" \
+"  width: 350px;\n" \
+"  height: 235px;\n" \
+"  margin: 20px;\n" \
+"}\n" \
+".news .article img {\n" \
+"  width: 100%;\n" \
+"  min-height: 100%;\n" \
+"  transition: 0.2s;\n" \
+"}\n" \
+".news .article figcaption {\n" \
+"  font-size: 14px;\n" \
+"  text-shadow: 0 1px 0 rgba(51,51,51,0.3);\n" \
+"  color: #fff;\n" \
+"  left: 0;\n" \
+"  right: 0;\n" \
+"  top: 0;\n" \
+"  bottom: 0;\n" \
+"  padding: 40px;\n" \
+"  box-shadow: 0 0 2px rgba(0,0,0,0.2);\n" \
+"  background: rgba(6,18,53,0.6);\n" \
+"  opacity: 0;\n" \
+"  transform: scale(1.15);\n" \
+"  transition: 0.2s;\n" \
+"}\n" \
+".news .article figcaption h3 {\n" \
+"  color: #3792e3;\n" \
+"  font-size: 16px;\n" \
+"  margin-bottom: 0;\n" \
+"  font-weight: bold;\n" \
+"}\n" \
+".news .article:hover img,\n" \
+".news .article:focus img,\n" \
+".news .article:active img {\n" \
+"  filter: blur(3px);\n" \
+"  transform: scale(0.97);\n" \
+"}\n" \
+".news .article:hover figcaption,\n" \
+".news .article:focus figcaption,\n" \
+".news .article:active figcaption {\n" \
+"  opacity: 1;\n" \
+"  transform: none;\n" \
+"}\n" \
+"</style>\n" 
+
+HTML_SCRIPT_ALLACHIEVEMENTS_PAGE_FOLDING = \
+" function showHideACH_LEVEL_NAME(t = 400) {\n" \
+" $('#ACH_DIV_ID').slideToggle(t);\n" \
+" }\n"
+
+HTML_SCRIPT_ALLACHIEVEMENTS_INIT_PAGE = \
+" function initPage() {\n" \
+" showHideAdvanced(0.5);\n" \
+" showHideRare(0.5);\n" \
+" showHideUltraRare(0.5);\n" \
+" }\n"
+
+HTML_ALLACHIEVEMENTS_PAGE_WRAPPER_HEADER = \
+"<div class=\"wrapper\">\n" 
+
+HTML_ALLACHIEVEMENTS_PAGE_SECTION_HEADER = \
+"  <h2 onclick=\"showHideACH_LEVEL_NAME()\"><strong>ACH_LEVEL_NAME<span>( ACHS_COUNT )</span></strong></h2>\n" \
+"  <div id=\"ACH_DIV_ID\" class=\"cards\">\n"
+
+HTML_ALLACHIEVEMENTS_PAGE_DIV_FOOTER = \
+"  </div>\n"
+
+HTML_ALLACHIEVEMENTS_PAGE_CARD = \
+"<figure class=\"card\">\n" \
+"    CARD_IMAGE\n" \
+"    <initialcaption>\n" \
+"    <h3 style=\"color: CARD_TEXT_COLOR\">CARD_MAIN_TEXT</h3>\n" \
+"    <table>\n" \
+"    <tr>\n" \
+"        <td style=\"width:10%;text-align:right\">\n" \
+"            <img src=\"ezquakestats\img\\total_page_imgs\medal1_noBG.png\" style=\"width: 22px;\" alt=\"#1\" title=\"#1\">\n" \
+"        </td>\n" \
+"        <td style=\"width:3%;\"></td>\n" \
+"        <td style=\"width:87%; text-align:left; vertical-align: top; font-size: 11px; font-family: cursive;\">\n" \
+"            <div style=\"margin-top: 3px\">GOLD_PLAYER_NAME</div>\n" \
+"        </td>\n" \
+"    </tr>\n" \
+"    <tr>\n" \
+"        <td style=\"width:10%;text-align:right\">\n" \
+"            <img src=\"ezquakestats\img\\total_page_imgs\medal2_noBG.png\" style=\"width: 22px;\" alt=\"#2\" title=\"#2\">\n" \
+"        </td>\n" \
+"        <td style=\"width:3%;\"></td>\n" \
+"        <td style=\"width:87%; text-align:left; vertical-align: top; font-size: 11px; font-family: cursive;\">\n" \
+"            <div style=\"margin-top: 3px\">SILVER_PLAYER_NAME</div>\n" \
+"        </td>    \n" \
+"    </tr>\n" \
+"    <tr>\n" \
+"        <td style=\"width:10%;text-align:right\">\n" \
+"            <img src=\"ezquakestats\img\\total_page_imgs\medal3_noBG.png\" style=\"width: 22px;\" alt=\"#2\" title=\"#2\">\n" \
+"        </td>\n" \
+"        <td style=\"width:3%;\"></td>\n" \
+"        <td style=\"width:87%; text-align:left; vertical-align: top; font-size: 11px; font-family: cursive;\">\n" \
+"            <div style=\"margin-top: 3px\">BRONZE_PLAYER_NAME</div>\n" \
+"        </td>\n" \
+"    </tr>\n" \
+"    </table>\n" \
+"    </initialcaption>\n" \
+"    <figcaption>\n" \
+"        CARD_DESCRIPTION\n" \
+"        <hr>\n" \
+"        <p style=\"font-size: 11px; color: #459939; display: POSITIVE_VISIBLE\">Positive</p>\n" \
+"        <p style=\"font-size: 11px; color: #D63838; display: NEGATIVE_VISIBLE\">Negative</p>\n" \
+"    </figcaption>\n" \
+"</figure>\n" \
+
+
+# =========================================================================================================================================================      
   
 BG_COLOR_GRAY  = "#bfbfbf"
 BG_COLOR_LIGHT_GRAY = "#e6e6e6"
@@ -2484,8 +2943,8 @@ def createStreaksHtmlTable(sortedPlayers, streakType):
         strkRes,maxStrk,strkNames = pl.getCalculatedStreaks() if streakType == StreakType.KILL_STREAK else pl.getDeatchStreaks()
         streaksList.append( [pl.name, strkRes, strkNames] )
         maxCnt = max(maxCnt,len(strkRes))
-        if streakType == StreakType.KILL_STREAK and maxStrk != pl.streaks:
-            logError("WARNING: for players %s calculated streak(%d) is NOT equal to given streak(%d)\n" % (pl.name, maxStrk, pl.streaks))
+        # if streakType == StreakType.KILL_STREAK and maxStrk != pl.streaks:
+            # logError("WARNING: for players %s calculated streak(%d) is NOT equal to given streak(%d)\n" % (pl.name, maxStrk, pl.streaks))
 
     cellWidth = "20px"
     streaksHtmlTable = HTML.Table(border="1", cellspacing="1",
@@ -2524,8 +2983,8 @@ def createFullStreaksHtmlTable(sortedPlayers, streakType):
         strkRes,maxStrk = pl.getCalculatedStreaksFull() if streakType == StreakType.KILL_STREAK else pl.getDeatchStreaksFull()
         streaksList.append( [pl.name, strkRes] )
         maxCnt = max(maxCnt,len(strkRes))
-        if streakType == StreakType.KILL_STREAK and maxStrk != pl.streaks:
-            logError("WARNING: for players %s calculated streak(%d) is NOT equal to given streak(%d)\n" % (pl.name, maxStrk, pl.streaks))
+        # if streakType == StreakType.KILL_STREAK and maxStrk != pl.streaks:
+            # logError("WARNING: for players %s calculated streak(%d) is NOT equal to given streak(%d)\n" % (pl.name, maxStrk, pl.streaks))
 
     cellWidth = "20px"
     streaksHtmlTable = HTML.Table(border="1", cellspacing="1",
@@ -2759,6 +3218,8 @@ class Player:
         #self.TODO_damage_self = 0
 
         self.overtime_frags = -1
+        self.overtime_2nd_frags = -1
+        self.overtime_3rd_frags = -1
         
         self.rl_attacks = -1
         
@@ -2773,8 +3234,8 @@ class Player:
         self.lifetime.append( PlayerLifetimeElement(0,self.currentHealth,self.currentArmor) )        
         
         self.lifetimeXML = 0.0
-        self.firstDeathXML = ""
-        self.lastDeathXML = ""
+        self.firstDeathXML = DeathElement()
+        self.lastDeathXML = DeathElement()
         self.connectionTimeXML = 0
         
         self.health_15_cnt = 0
@@ -2926,8 +3387,8 @@ class Player:
         playTime = 0
         minutesCnt = len(self.gaByMinutes)  # TODO get minutes count
         if minutesCnt != 0 and len(self.lifetime) > 2:
-            lastActionTime = self.lifetime[len(self.lifetime)-2].time  # last lifetime element is added in correctLifetime method 
-            playTime = self.lifetimeXML + (lastActionTime - self.lastDeathXML.time)
+            lastActionTime = self.lifetime[len(self.lifetime)-2].time  # last lifetime element is added in correctLifetime method
+            playTime = 0 if self.lifetimeXML == 0 else self.lifetimeXML + (lastActionTime - self.lastDeathXML.time)
         return playTime
 
     def recoverArmorStats(self):
@@ -3517,7 +3978,7 @@ class Player:
             self.achievements.append( Achievement(AchievementType.CHILD_KILLER, "%d spawn frags%s" % (self.spawnfrags, "" if self.spawnfrags < 15 else ". %d CARL!!" % (self.spawnfrags))) )
 
         # CHILD_LOVER
-        if self.spawnfrags == 0:
+        if self.playTimeXML() > ((len(matchProgress) / 2) * 60) and self.spawnfrags == 0:
             self.achievements.append( Achievement(AchievementType.CHILD_LOVER, "NO spawn frags") )
             
         # ALWAYS_THE_FIRST
@@ -3552,7 +4013,7 @@ class Player:
                     self.achievements.append( Achievement(AchievementType.ALWAYS_THE_LAST, "the last place from the 1st minute until the finish") )
 
         # ROCKETS_LOVER
-        if self.kills != 0 and self.kills == self.rl_kills:
+        if self.kills != 0 and self.playTimeXML() > ((len(matchProgress) / 2) * 60) and self.kills == self.rl_kills:
             self.achievements.append( Achievement(AchievementType.ROCKETS_LOVER, "all %d kills made via rocket launcher" % (self.rl_kills)) )
 
         # DUEL_WINNER
@@ -3561,14 +4022,14 @@ class Player:
 
         # SNIPER
         if len(self.rl_damages_gvn) != 0:
-            if (sum(1 for val in self.rl_damages_gvn if val[0] == 110) / float(len(self.rl_damages_gvn)) > 0.45 and len(self.rl_damages_gvn) > 30):
+            if (sum(1 for val in self.rl_damages_gvn if val[0] == 110) / float(len(self.rl_damages_gvn)) > 0.35 and len(self.rl_damages_gvn) > 30):
                 self.achievements.append( Achievement(AchievementType.SNIPER, "direct hit is {0:5.3}%".format((sum(1 for val in self.rl_damages_gvn if val[0] == 110) * 100) / float(len(self.rl_damages_gvn)))))
         else:
             if self.rlskill_dh >= 40:
                 self.achievements.append( Achievement(AchievementType.SNIPER, "direct hit is %d" % (self.rlskill_dh)) )
 
-        # PERSONAL_STALKER
-        if len(matchProgress) != 0 and len(matchProgress[0]) > 3:
+        # PERSONAL_STALKER  # TODO check that there are more than 3 players which played more than 1/2 of the match
+        if self.playTimeXML() > ((len(matchProgress) / 2) * 60) and len(matchProgress) != 0 and len(matchProgress[0]) > 3:
             sortedHeadToHead = sorted(headToHead[self.name], key=lambda x: x[1], reverse=True)
             if sortedHeadToHead[0][0] != self.name and sortedHeadToHead[0][1] > (self.kills - sortedHeadToHead[0][1]):
                 self.achievements.append( Achievement(AchievementType.PERSONAL_STALKER, "killed %s %d times what more than all others taken together(%d)" % (sortedHeadToHead[0][0], sortedHeadToHead[0][1], (self.kills - sortedHeadToHead[0][1]))) )
@@ -3612,6 +4073,10 @@ class Player:
         # OVERTIME
         if self.overtime_frags != -1:
             self.achievements.append( Achievement(AchievementType.OVERTIME, "goes to the overtime with {0:d} frags".format(self.overtime_frags)) )
+        
+        # SECOND_OVERTIME
+        if self.overtime_2nd_frags != -1:
+            self.achievements.append( Achievement(AchievementType.SECOND_OVERTIME, "goes to the 2nd overtime with {0:d} frags".format(self.overtime_2nd_frags)) )
 
         # COMBO_DOUBLE_KILL
         for i in xrange(len(self.double_kills)):
@@ -3645,7 +4110,7 @@ AchievementType = enum( LONG_LIVE  = 1, #"Long Live and Prosper",  # the 1st 30 
                         HORRIBLE_FINISH = 7, # "Horrible Finish - finished to play too early", # -2 places up during the last minute    DONE
                         ALWAYS_THE_FIRST = 8, # "Always the 1st", # the 1st place from the 1st minute until the finish                  DONE
                         OVERTIME = 9, # "One of who didn't want to give up", # "Overtime - extra minutes of fight" #DEATHMATCH_SPECIFIC DONE
-                        SECOND_OVERTIME_REASON = 10, # "The 2nd overtime!",  # one of who didn't want to give up once more time             #TODO
+                        SECOND_OVERTIME = 10, # "The 2nd overtime - one of who didn't want to give up AGAIN"       #DEATHMATCH_SPECIFIC DONE
                         HUNDRED_KILLS = 11, # "More than 100 kills", # 100++ kills                                                      DONE tmp img
                         HUNDRED_DEATHS = 12, # "More than 100 deaths", # 100++ deaths                                                   DONE tmp img
                         HUNDRED_FRAGS = 13, # "More than 100 frags", # 100++ frags                                                      DONE tmp img
@@ -3691,7 +4156,10 @@ AchievementType = enum( LONG_LIVE  = 1, #"Long Live and Prosper",  # the 1st 30 
                         COMBO_TRIPLE_KILL = 53,  # "Three enemies with a single shot" : "killed %s, %s and %s with one %s shot!"   #three kills with on shot  #XML_SPECIFIC    DONE
                         KILLSTEAL_STEALER = 54,  # "King of theft" : "stole %d kills" # maximum kill steals - stealer                                           #DEATHMATCH_SPECIFIC   DONE
                         KILLSTEAL_VICTIM = 55,   # "Too unlucky and carefree..." : "honestly earned kills were stolen %d times" # maximum kill steals - victim  #DEATHMATCH_SPECIFIC   DONE
-                        FAST_AND_FURIOUS = 56,   # "Fast and Furious!" : "the fastest player with %d max and %d avg speed"      DONE
+                        FAST_AND_FURIOUS = 56,   # "Fast and Furious!" : "the fastest player with %d max and %d avg speed"      #XML_SPECIFIC   DONE
+                        # TODO win with low speed or simply too slow
+                        # kill + teamkill
+                        # suicide + teamkill
                         
                                             )
 
@@ -3712,11 +4180,16 @@ class Achievement:
     def generateHtml(self, path = "ezquakestats/img/", size = 150):
         return "<img src=\"%s\" alt=\"%s\" title=\"%s: %s\" style=\"width:%dpx;height:%dpx;\">" % (self.getImgSrc(path), self.description(), self.description(), self.extra_info, size, size)
         
-    def generateHtmlEx(self, path = "ezquakestats/img/", size = 125, radius = 45, shadowSize = 8, shadowIntensity = 35):
-        return "<div style=\"position: relative;\">" \
-               "<img src=\"%s\" alt=\"%s\" title=\"%s: %s\" style=\"width:%dpx;height:%dpx;border: 8px solid %s; -webkit-border-radius: %d%%; -moz-border-radius: %d%%; border-radius: %d%%;box-shadow: 0px 0px %dpx %dpx rgba(0,0,0,0.%d);\">" \
-               "</div>" \
-               % (self.getImgSrc(path), self.description(), self.description(), self.extra_info, size, size, Achievement.getBorderColor(self.achlevel), radius, radius, radius, shadowSize, shadowSize, shadowIntensity)
+    def generateHtmlEx(self, path = "ezquakestats/img/", size = 125, radius = 45, shadowSize = 8, shadowIntensity = 35, extraStyleParams = ""):
+        res =  "<div style=\"position: relative;\">" \
+               "<img src=\"%s\" alt=\"%s\" title=\"%s: %s\" style=\"width:%dpx;height:%dpx;border: 8px solid %s; -webkit-border-radius: %d%%; -moz-border-radius: %d%%; border-radius: %d%%;box-shadow: 0px 0px %dpx %dpx rgba(0,0,0,0.%d);%s\">" \
+               % (self.getImgSrc(path), self.description(), self.description(), self.extra_info, size, size, Achievement.getBorderColor(self.achlevel), radius, radius, radius, shadowSize, shadowSize, shadowIntensity, extraStyleParams)
+               
+        if self.isNew():
+            res += Achievement.generateNewIconHtml(extraStyleParams = extraStyleParams)
+        
+        res += "</div>"
+        return res
                
     @staticmethod
     def generateHtmlExCnt(ach, extraInfo, count, path = "ezquakestats/img/", size = 125, radius = 45, shadowSize = 8, shadowIntensity = 35):
@@ -3731,7 +4204,7 @@ class Achievement:
         elif count >= 10 and count < 100:
             res += "<div>" \
                    "<img style=\"background-color:%s;position: absolute; top: 0; right: 0;width:57px;height:37px;border: 0px solid black;-webkit-border-radius: 55%%;" \
-                   "-moz-border-radius: 55%%; border-radius: 55%%;box-shadow: 0px 0px 6px 6px rgba(0,0,0,0.25);\" src=\"\" alt=\"\" >" \
+                   "-moz-border-radius: 55%%; border-radius: 55%%;box-shadow: 0px 0px 6px 6px rgba(0,0,0,0.25);\" src=\"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\">" \
                    "<img style=\"position: absolute; top: 3px; right: 24px;width:27px;height:33px;\" src=\"%s\\nums\\num%d.png\" alt=\"\" >" \
                    "<img style=\"position: absolute; top: 3px; right: 5px;width:27px;height:33px;\" src=\"%s\\nums\\num%d.png\" alt=\"\" >" \
                    "</div>" \
@@ -3739,15 +4212,46 @@ class Achievement:
         elif count >= 100 and count < 1000:
             res += "<div>" \
                    "<img style=\"background-color:%s;position: absolute; top: 0; right: 0;width:57px;height:37px;border: 0px solid black;-webkit-border-radius: 55%%;" \
-                   "-moz-border-radius: 55%%; border-radius: 55%%;box-shadow: 0px 0px 6px 6px rgba(0,0,0,0.25);\" src=\"\" alt=\"\" >" \
+                   "-moz-border-radius: 55%%; border-radius: 55%%;box-shadow: 0px 0px 6px 6px rgba(0,0,0,0.25);\" src=\"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\">" \
                    "<img style=\"position: absolute; top: 6px; right: 35px;width:22px;height:28px;\" src=\"%s\\nums\\num%d.png\" alt=\"\" >" \
                    "<img style=\"position: absolute; top: 6px; right: 20px;width:22px;height:28px;\" src=\"%s\\nums\\num%d.png\" alt=\"\" >" \
                    "<img style=\"position: absolute; top: 6px; right: 3px;width:22px;height:28px;\" src=\"%s\\nums\\num%d.png\" alt=\"\" >" \
                    "</div>" \
                    % (Achievement.getBorderColor(ach.achlevel), path, count / 100, path, (count % 100) / 10, path, (count % 100) % 10)
+                   
+        if ach.isNew():
+            res += Achievement.generateNewIconHtml()
         
         res += "</div>"
         return res
+    
+    @staticmethod
+    def generateNewIconHtml(path = "ezquakestats/img/", extraStyleParams = ""):
+        return "<img style=\"position: absolute; top: 0px; right: 88px; width: 59px; height: 39px; border: 0px solid black;%s\" src=\"%snew-icon.png\" >" \
+                % (extraStyleParams, path)
+    
+    def isNew(self, lastAchievementsCount = 4):
+        allachievements = []
+        for key in AchievementType.__dict__.keys():
+            if key != "__dict__" and key != "__doc__" and key != "__module__"and key != "__weakref__":
+                exec("allachievements.append(  Achievement(AchievementType.%s, \"\" ) )" % (key))
+
+        # sort by id
+        allachievements = sorted(allachievements, key=lambda x: (x.achtype), reverse=False)
+        maxVal = allachievements[len(allachievements)-1].achtype
+        return self.achtype >= maxVal - lastAchievementsCount
+        
+    def isImplemented(self):
+        if self.achtype == AchievementType.GREAT_FINISH or self.achtype == AchievementType.OVERTIME_LOOSERS:
+            return False
+        else:
+            return True
+    
+    def isPositive(self):
+        return self.achlevel == AchievementLevel.BASIC_POSITIVE   or \
+               self.achlevel == AchievementLevel.ADVANCE_POSITIVE or \
+               self.achlevel == AchievementLevel.RARE_POSITIVE    or \
+               self.achlevel == AchievementLevel.ULTRA_RARE
     
     def description(self):
         if self.achtype == AchievementType.LONG_LIVE:
@@ -3766,8 +4270,8 @@ class Achievement:
             return "Always the 1st"
         if self.achtype == AchievementType.OVERTIME:
             return "One of who didn't want to give up"
-        if self.achtype == AchievementType.SECOND_OVERTIME_REASON:
-            return "The 2nd overtime!"
+        if self.achtype == AchievementType.SECOND_OVERTIME:
+            return "The 2nd overtime - one of who didn't want to give up AGAIN"
         if self.achtype == AchievementType.HUNDRED_KILLS:
             return "More than 100 kills"
         if self.achtype == AchievementType.HUNDRED_DEATHS:
@@ -3901,7 +4405,7 @@ class Achievement:
             return AchievementLevel.ADVANCE_NEGATIVE            
                
         if self.achtype == AchievementType.GREAT_FINISH           or \
-           self.achtype == AchievementType.SECOND_OVERTIME_REASON or \
+           self.achtype == AchievementType.SECOND_OVERTIME        or \
            self.achtype == AchievementType.HUNDRED_KILLS          or \
            self.achtype == AchievementType.FINISH_GURU            or \
            self.achtype == AchievementType.ELECTROMASTER          or \
@@ -4106,6 +4610,8 @@ class Achievement:
             return path + "ach_killsteal_victim.png"
         if self.achtype == AchievementType.FAST_AND_FURIOUS:
             return path + "ach_fast_and_furious.png"
+        if self.achtype == AchievementType.SECOND_OVERTIME:
+            return path + "ach_2nd_overtime.png"            
 
         # temp images
         if self.achtype == AchievementType.HUNDRED_KILLS:
@@ -4258,22 +4764,23 @@ def calculateCommonAchievements(allplayers, headToHead, minutesPlayed, isTeamGam
                 pl.achievements.append( Achievement(AchievementType.KILLSTEAL_VICTIM, "honestly earned kills were stolen %d times" % (len(pl.killsteals_victim))) )
                 
     # FAST_AND_FURIOUS
-    maxSpeedMaxVal = -1
-    avgSpeedMaxVal = -1
-    maxSpeedMaxPlayer = ""
-    avgSpeedMaxPlayer = ""
-    for pl in allplayers:
-        if pl.speed_max >= maxSpeedMaxVal:
-            maxSpeedMaxVal = pl.speed_max
-            maxSpeedMaxPlayer = pl.name
-        if pl.speed_avg >= avgSpeedMaxVal:
-            avgSpeedMaxVal = pl.speed_avg
-            avgSpeedMaxPlayer = pl.name
-    
-    if maxSpeedMaxPlayer == avgSpeedMaxPlayer:
+    if (len(allplayers) > 2):
+        maxSpeedMaxVal = -1
+        avgSpeedMaxVal = -1
+        maxSpeedMaxPlayer = ""
+        avgSpeedMaxPlayer = ""
         for pl in allplayers:
-            if pl.name == maxSpeedMaxPlayer:
-                pl.achievements.append( Achievement(AchievementType.FAST_AND_FURIOUS, "the fastest player with %d max and %d avg speed" % (pl.speed_max, pl.speed_avg)) )
+            if pl.speed_max >= maxSpeedMaxVal:
+                maxSpeedMaxVal = pl.speed_max
+                maxSpeedMaxPlayer = pl.name
+            if pl.speed_avg >= avgSpeedMaxVal:
+                avgSpeedMaxVal = pl.speed_avg
+                avgSpeedMaxPlayer = pl.name
+        
+        if maxSpeedMaxPlayer == avgSpeedMaxPlayer:
+            for pl in allplayers:
+                if pl.name == maxSpeedMaxPlayer:
+                    pl.achievements.append( Achievement(AchievementType.FAST_AND_FURIOUS, "the fastest player with %d max and %d avg speed" % (pl.speed_max, pl.speed_avg)) )
             
                 
 class Team:
@@ -4485,7 +4992,7 @@ class DeathElement:
         self.isSuicide = False
         self.isSpawnFrag = False
 
-    def __init__(self, elem):
+    def Init(self, elem):
         self.time = float(elem.find("time").text)
         self.attacker = elem.find("attacker").text
         self.target = elem.find("target").text

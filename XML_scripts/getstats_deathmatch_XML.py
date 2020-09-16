@@ -55,17 +55,6 @@ def fillH2HDamage(who,whom,value,minute):
                 elem[2][minute] += value
     except Exception, ex:
         ezstatslib.logError("fillH2HDamage: who=%s, whom=%s, minute=%d, ex=%s\n" % (who, whom, minute, ex))
-
-def clearZeroPlayer(pl):
-    # TODO remove from headToHead
-    
-    # clear battle progress
-    for mpline in matchProgress: # mpline: [[pl1_name,pl1_frags],[pl2_name,pl2_frags],..]
-        for mp in mpline:        # mp:     [pl1_name,pl1_frags]
-            if pl.name == mp[0]:
-                mpline.remove(mp)       # TODO REMOVE
-                                        # (n for n in n_list if n !=3)  # ifilter
-                                        # https://docs.python.org/2.7/library/stdtypes.html#mutable-sequence-types
         
 
 usageString = "" 
@@ -107,10 +96,6 @@ isEnd = False
 
 allplayers = []
 
-readLinesNum = 0
-
-newLogFormat = False # if at least one LOG_TIMESTAMP_DELIMITER in logs
-
 xmlPlayersStr = []
 xmlPlayers = []
 
@@ -121,7 +106,6 @@ pickmapitemElements = []
 
 elementsByTime = [] # [timestamp, [elemen1, elemen2, .. , elementN]]
 elementsCloseByTime = [] # [[timestamp1,..,timestampN], [elemen1, elemen2, .. , elementN]]  delta(timestamp1,..,timestampN) < 0.2 sec
-
 
 sourceXML = open(options.inputFileXML)
 
@@ -225,7 +209,8 @@ for child in root:
 
                 if evtype.tag == "death":
                     deathCnt += 1
-                    elem = DeathElement(evtype)
+                    elem = DeathElement()
+                    elem.Init(evtype)
                     elements.append(elem)
                     deathElements.append(elem)
 
@@ -267,14 +252,14 @@ minutesPlayedXML = int((lastTimeStamp - 2)/60) + 1  # 2 sec is correction for ev
 for pl in xmlPlayers:
     pl.initPowerUpsByMinutesXML(minutesPlayedXML)
 
-print i
-print j 
-print k 
+#print i
+#print j 
+#print k 
 
-print "Elements cnt =", len(elements)
-print "Damage cnt =", damageCnt
-print "Death cnt =", deathCnt
-print "PickMapItems cnt =", pickmapitemCnt
+#print "Elements cnt =", len(elements)
+#print "Damage cnt =", damageCnt
+#print "Death cnt =", deathCnt
+#print "PickMapItems cnt =", pickmapitemCnt
 print "XML players:", xmlPlayersStr
 print "minutesPlayedXML:", minutesPlayedXML
 
@@ -289,7 +274,7 @@ for elem in damageElements:
                     pl.damageSelf += elem.value
     else:
 
-        print "%f  %s -> %s  %d \"%d\" splash: %d" % (elem.time, elem.attacker, elem.target, elem.armor, elem.value, elem.splash)
+        #print "%f  %s -> %s  %d \"%d\" splash: %d" % (elem.time, elem.attacker, elem.target, elem.armor, elem.value, elem.splash)
 
         for pl in xmlPlayers:
             if pl.name == elem.attacker and elem.type != "tele1" and elem.type != "trigger":
@@ -303,11 +288,11 @@ for elem in damageElements:
                 else:
                     pl.damageTkn += elem.value
 
-for pl in xmlPlayers:
-    print "Player \"%s\":   gvn:  %d, tkn:  %d, self:  %d" % (pl.name, pl.damageGvn, pl.damageTkn, pl.damageSelf)
-    print "                 gvnA: %d, tknA: %d, selfA: %d" % (pl.damageGvnArmor, pl.damageTknArmor, pl.damageSelfArmor)
-    print "                 gvnS: %d, tknS: %d, selfS: %d" % (pl.damageGvn+pl.damageGvnArmor, pl.damageTkn+pl.damageTknArmor, pl.damageSelf+pl.damageSelfArmor)
-    print "---------------------------------------------"
+# for pl in xmlPlayers:
+    # print "Player \"%s\":   gvn:  %d, tkn:  %d, self:  %d" % (pl.name, pl.damageGvn, pl.damageTkn, pl.damageSelf)
+    # print "                 gvnA: %d, tknA: %d, selfA: %d" % (pl.damageGvnArmor, pl.damageTknArmor, pl.damageSelfArmor)
+    # print "                 gvnS: %d, tknS: %d, selfS: %d" % (pl.damageGvn+pl.damageGvnArmor, pl.damageTkn+pl.damageTknArmor, pl.damageSelf+pl.damageSelfArmor)
+    # print "---------------------------------------------"
 
 
 
@@ -394,6 +379,10 @@ duration = -1
 isOverTime = False
 overtimeMinutes = -1
 rlAttacksByPlayers = {}
+isMoreThanOneOvertimes = False
+isOverTime_2nd = False
+isOverTime_3rd = False
+overtimeMinutesVal = -1
 if not options.inputFileJSON is None and options.inputFileJSON != "":
     with open(options.inputFileJSON, 'r') as fjson:
         jsonStrRead = json.load(fjson)
@@ -410,8 +399,15 @@ if not options.inputFileJSON is None and options.inputFileJSON != "":
 
     isOverTime = minutesPlayedXML != timelimit;
     overtimeMinutes = minutesPlayedXML - timelimit
+    overtimeMinutesVal = overtimeMinutes
     
-   
+    # check for more than 1 overtime
+    # overtime is expected to be 30-50%
+    if overtimeMinutes >= timelimit*0.5:
+        # there is at least the 2nd overtime
+        isMoreThanOneOvertimes = True
+        
+zeroStatsPlayers = []
 # NEWPLAYERS
 for pl in xmlPlayers:
     if pl.name == "world":
@@ -419,6 +415,7 @@ for pl in xmlPlayers:
         
     # exclude players with no kills and no deaths
     if pl.killsXML == 0 and pl.deathsXML == 0 and pl.suicidesXML == 0:
+        zeroStatsPlayers.append(pl.name)
         continue
         
     pl.initPowerUpsByMinutes(minutesPlayedXML)
@@ -436,7 +433,7 @@ for pl in xmlPlayers:
         except:
             pass
     allplayers.append(pl)
-
+    
 if mapName == "":
     mapName = line.split(" ")[0]
 
@@ -444,12 +441,10 @@ f.close()
 
 # check that there are more than 1 players
 if len(allplayers) == 0:
-    #print "No players at all"
     ezstatslib.logError("No players at all\n")
     exit(1)
 
 if len(allplayers) == 1:
-    #print "Only one player:", allplayers[0].name
     ezstatslib.logError("Only one player: %s\n" % (allplayers[0].name))
     exit(1)
 
@@ -518,14 +513,43 @@ for element in elements:
         matchProgressDictEx2.append(progressLineDict)
     
     # overtime check
-    if isOverTime and currentMinute == minutesPlayedXML - overtimeMinutes:
-        if len(allplayersByFrags) >= 2:
-            if allplayersByFrags[0].frags() == allplayersByFrags[1].frags():
-                allplayersByFrags[0].overtime_frags = allplayersByFrags[0].frags()
-                allplayersByFrags[1].overtime_frags = allplayersByFrags[1].frags()
-            else:
-                ezstatslib.logError("ERROR: overtime calculation: currentMinute: %d, minutesPlayedXML: %d, allplayersByFrags[0].frags(): %d, allplayersByFrags[1].frags(): %d" % \
-                 (currentMinute, minutesPlayedXML, allplayersByFrags[0].frags(), allplayersByFrags[1].frags()))
+    if isOverTime and currentMinute == minutesPlayedXML - overtimeMinutes and \
+       (currentMatchTime >= ((currentMinute*60) - 4) and currentMatchTime <= ((currentMinute*60) + 1)) and len(allplayersByFrags) >= 2:
+    
+        if allplayersByFrags[0].frags() == allplayersByFrags[1].frags():
+            allplayersByFrags[0].overtime_frags = allplayersByFrags[0].frags()
+            allplayersByFrags[1].overtime_frags = allplayersByFrags[1].frags()
+        else:
+            ezstatslib.logError("ERROR: overtime calculation: currentMinute: %d, minutesPlayedXML: %d, allplayersByFrags[0].frags(): %d, allplayersByFrags[1].frags(): %d\n" % \
+             (currentMinute, minutesPlayedXML, allplayersByFrags[0].frags(), allplayersByFrags[1].frags()))
+                 
+    # additional overtime check
+    if isOverTime and isMoreThanOneOvertimes and currentMinute > minutesPlayedXML - overtimeMinutes  and \
+       (currentMatchTime >= ((currentMinute*60) - 4) and currentMatchTime <= ((currentMinute*60) + 1)) and len(allplayersByFrags) >= 2:
+
+        # check for 2 overtimes
+        if overtimeMinutes % 2 == 0:
+            overtimeMinutesVal = overtimeMinutes / 2
+            if currentMinute == timelimit + overtimeMinutesVal:
+                if allplayersByFrags[0].frags() == allplayersByFrags[1].frags():
+                    isOverTime_2nd = True
+                    allplayersByFrags[0].overtime_2nd_frags = allplayersByFrags[0].frags()
+                    allplayersByFrags[1].overtime_2nd_frags = allplayersByFrags[1].frags()
+               
+        # check for 3 overtimes 0_o
+        elif overtimeMinutes % 3 == 0:
+            overtimeMinutesVal = overtimeMinutes / 3
+            if currentMinute == timelimit + overtimeMinutesVal:
+                if allplayersByFrags[0].frags() == allplayersByFrags[1].frags():
+                    isOverTime_2nd = True
+                    allplayersByFrags[0].overtime_2nd_frags = allplayersByFrags[0].frags()
+                    allplayersByFrags[1].overtime_2nd_frags = allplayersByFrags[1].frags()
+            elif currentMinute == timelimit + 2*overtimeMinutesVal:
+                if allplayersByFrags[0].frags() == allplayersByFrags[1].frags():
+                    isOverTime_3rd = True
+                    allplayersByFrags[0].overtime_3rd_frags = allplayersByFrags[0].frags()
+                    allplayersByFrags[1].overtime_3rd_frags = allplayersByFrags[1].frags()
+        
 
     # skip Damage and Death elements with target=None (door which is opened by the shot)
     if (isinstance(element, DeathElement) or isinstance(element, DamageElement)) and element.target is None:
@@ -533,7 +557,6 @@ for element in elements:
                  
     # telefrag
     if isinstance(element, DeathElement) and element.type == "tele1":
-        print "EEE: attacker: %s, target: %s" % (element.attacker, element.target)
         who = element.attacker
         whom = element.target
         for pl in allplayers:
@@ -551,9 +574,7 @@ for element in elements:
             fillH2H(who,whom,currentMinute)
     
         if not isFoundWho or not isFoundWhom:
-            #print "ERROR: count telefrag", who, "-", whom, ":", logline
             ezstatslib.logError("ERROR: count telefrag %s-%s: %s\n" % (who, whom, logline))
-            exit(0)
     
         continue
     
@@ -571,14 +592,16 @@ for element in elements:
                 isFound = True
                 break;
         if not isFound:
-            #print "ERROR: count suicides"
             ezstatslib.logError("ERROR: count suicides\n")
-            exit(0)    
         continue    
         
     # power ups
     if isinstance(element, PickMapItemElement) and (element.isArmor or element.isHealth):
         checkname = element.player
+        
+        if checkname in zeroStatsPlayers:
+            continue
+        
         if element.isMH:
             pwr = "mh"
         if element.isArmor:
@@ -600,7 +623,6 @@ for element in elements:
                 break;
         if not isFound:
             ezstatslib.logError("ERROR: powerupDetection: no playername %s\n" % (checkname))
-            exit(0)
     
         continue            
     
@@ -611,14 +633,13 @@ for element in elements:
         weap = element.type
     
         if not weap in ezstatslib.possibleWeapons:
-            #print "ERROR: unknown weapon:", weap
-            ezstatslib.logError("ERROR: unknown weapon: %s\n" % (weap))
             if weap == "lg_beam" or weap == "lg_dis":
                 weap = "lg"
             elif weap == "stomp" or weap == "squish" or weap == "lava" or weap == "suicide":
+                ezstatslib.logError("ERROR: weapon is treated as 'other': %s\n" % (weap))
                 weap = "other"  # TODO fall on the player  # TODO ULTRA RARE ACH
             else:
-                exit(0)
+                ezstatslib.logError("ERROR: unknown weapon: %s\n" % (weap))
     
         isFoundWho = False
         isFoundWhom = False
@@ -644,6 +665,9 @@ for element in elements:
         who = element.attacker
         whom = element.target
         weap = element.type
+        
+        if who in zeroStatsPlayers or whom in zeroStatsPlayers:
+            continue
 
         if weap == "trigger" or weap == "slime" or weap == "lg_dis":  # TODO
             continue
@@ -654,21 +678,22 @@ for element in elements:
         else:
             value = element.value
         
-        if not weap in ezstatslib.possibleWeapons:
-            print "ERROR: unknown weapon:", weap
-            ezstatslib.logError("ERROR: unknown weapon: %s\n" % (weap))
+        if not weap in ezstatslib.possibleWeapons:            
             if weap == "lg_beam":
                 weap = "lg"
             elif weap == "fall" or weap == "squish" or weap == "lava":
+                ezstatslib.logError("ERROR: damage weapon is treated as 'other': %s\n" % (weap))
                 who = whom
                 weap = "other"  # TODO world -> whom
             elif weap == "suicide":
+                ezstatslib.logError("ERROR: damage weapon is treated as 'other': %s\n" % (weap))
                 weap = "other"
                 value = 0
             elif weap == "stomp":
+                ezstatslib.logError("ERROR: damage weapon is treated as 'other': %s\n" % (weap))
                 weap = "other"  # TODO fall on the player
             else:
-                exit(0)
+                ezstatslib.logError("ERROR: unknown weapon: %s\n" % (weap))
 
         isFoundWho = False
         isFoundWhom = False
@@ -715,7 +740,7 @@ for element in elements:
             ezstatslib.logError("ERROR: damage calc %s-%s\n" % (who, whom))
 
         continue
-
+        
 # all log lines are processed
 
 tmpComboStr = ""
@@ -779,7 +804,7 @@ for i in xrange(len(elementsByTime)):
                         pl.suicide_kills.append([tt,target2 if isSuicide1 else target1,wp2 if isSuicide1 else wp1])
                     
                 ll = "OLOLO: %f suicide + kill(%s) by %s [wps: %s + %s]\n" % (tt, target2 if isSuicide1 else target1, attackPl, wp1 if isSuicide1 else wp2, wp2 if isSuicide1 else wp1)
-                ezstatslib.logError(ll)
+                # ezstatslib.logError(ll)
                 tmpComboStr += ll
 
             else: # non suicide
@@ -812,7 +837,7 @@ for i in xrange(len(elementsByTime)):
                         pl.double_kills.append([target1,target2,wp1])
                     
                 ll = "OLOLO: %f kill(%s) + kill(%s) by %s [wps: %s + %s]\n" % (tt, target1, target2, attacker1, wp1, wp2)
-                ezstatslib.logError(ll)
+                # ezstatslib.logError(ll)
                 tmpComboStr += ll
 
         else:
@@ -824,11 +849,10 @@ for i in xrange(len(elementsByTime)):
                     pl.mutual_kills.append([tt,target2,wp2,wp1])            
             
             ll = "OLOLO: %f mutual kill: (attacker1(%s), target1(%s), wp1(%s)); (attacker2(%s), target2(%s), wp2(%s)\n" % (tt, attacker1, target1, wp1, attacker2, target2, wp2)
-            ezstatslib.logError(ll)
+            # ezstatslib.logError(ll)
             tmpComboStr += ll
 
     elif deaths >= 3:
-        # TODO
         if deaths == 3:
             attacker = ""            
             isAttackerTheSame = True
@@ -867,7 +891,8 @@ for i in xrange(len(elementsByTime)):
                 resStr += "(attacker%d(%s), target%d(%s), wp%s(%s)); " % (deathNum, elementsByTime[i][1][j].attacker, deathNum, elementsByTime[i][1][j].target, deathNum, elementsByTime[i][1][j].type)
                 deathNum += 1
 
-        ezstatslib.logError("OLOLO: %f deaths(%d) >= 3: %s\n" % (tt, deaths, resStr))
+        # ezstatslib.logError("OLOLO: %f deaths(%d) >= 3: %s\n" % (tt, deaths, resStr))    
+        # OLOLO: 247.862579 deaths(3) >= 3: (attacker1(Sasha), target1(dinoel), wp1(rl)); (attacker2(Sasha), target2(Andrey), wp2(rl)); (attacker3(dinoel), target3(Sasha), wp3(rl));
         tmpComboStr += ("OLOLO: %f deaths(%d) >= 3: %s\n" % (tt, deaths, resStr))
         
 tmpComboStr += "==========================================\n"        
@@ -1678,6 +1703,12 @@ for mpline in matchProgress: # mpline: [[pl1_name,pl1_frags],[pl2_name,pl2_frags
         
     if isOverTime and i == timelimit:
         resultString += "\t\t>> IT IS OVERTIME!! <<\n"
+        
+    if isOverTime_2nd and not isOverTime_3rd and i == timelimit + overtimeMinutesVal:
+        resultString += "\t\t>> IT IS THE 2ND OVERTIME!!!!! <<\n"
+        
+    if isOverTime_2nd and isOverTime_3rd and i == timelimit + 2*overtimeMinutesVal:
+        resultString += "\t\t>> OMG!! IT IS THE 3RD OVERTIME!!!1111adinadin <<\n"
     
     i += 1
     
@@ -1713,28 +1744,28 @@ if options.withScripts:
 if options.withScripts:
     resultString += "</pre>POWER_UPS_TIMELINE_VER2_PLACE\n<pre>"
 
-print "currentMinute:", currentMinute
-print "matchMinutesCnt:", matchMinutesCnt
+#print "currentMinute:", currentMinute
+#print "matchMinutesCnt:", matchMinutesCnt
 for pl in allplayersByFrags:
-    for el in headToHead[pl.name]:
-        print pl.name, ":", el[0], " - ", el[1], " - ", el[2]
+    # for el in headToHead[pl.name]:
+        # print pl.name, ":", el[0], " - ", el[1], " - ", el[2]
         
-    print "%s: ra[%d] %s" % (pl.name, pl.ra, str(pl.raByMinutes))
-    print "%s: ya[%d] %s" % (pl.name, pl.ya, str(pl.yaByMinutes))
-    print "%s: ga[%d] %s" % (pl.name, pl.ga, str(pl.gaByMinutes))
-    print "%s: mh[%d] %s" % (pl.name, pl.mh, str(pl.mhByMinutes))
+    # print "%s: ra[%d] %s" % (pl.name, pl.ra, str(pl.raByMinutes))
+    # print "%s: ya[%d] %s" % (pl.name, pl.ya, str(pl.yaByMinutes))
+    # print "%s: ga[%d] %s" % (pl.name, pl.ga, str(pl.gaByMinutes))
+    # print "%s: mh[%d] %s" % (pl.name, pl.mh, str(pl.mhByMinutes))
     
     puStr = ""
     for pu in pl.powerUps:
         puStr += "%s, " % (str(pu))
-    print "%s: powerUps: %s" % (pl.name, puStr)
+    # print "%s: powerUps: %s" % (pl.name, puStr)
     
     # streaks
     strkStr = ""
     for strk in pl.calculatedStreaks:
         strkStr += "%s [%s], " % (strk.toString(), str(strk.names))
         
-    print "%s: streaks: %s" % (pl.name, strkStr)
+    # print "%s: streaks: %s" % (pl.name, strkStr)
 
 # mutual kills 
 resultString += "\nMutual kills: \n"
@@ -1788,6 +1819,7 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
     pageHeaderStr = ezstatslib.HTML_HEADER_SCRIPT_SECTION
     pageTitle = "%s %s %s" % (options.leagueName, mapName, matchdate)  # global values
     pageHeaderStr = pageHeaderStr.replace("PAGE_TITLE", pageTitle)
+    pageHeaderStr = pageHeaderStr.replace("SLIDER_STYLE", ezstatslib.HTML_SLIDER_STYLE_VERTICAL)
     pageHeaderStr += ezstatslib.HTML_HEADER_SCRIPT_GOOGLE_CHARTS_LOAD
     
     f.write(pageHeaderStr)
@@ -1852,6 +1884,7 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
     deathsLine   = "['Deaths'"    
     suicidesLine = "['Suicides'"
     
+    maxVal = -1
     for pl in sortedPlayers:
         namesLine    += ", '%s'" % (pl.name)
         fragsLine    += ", %d" % (pl.frags())
@@ -1859,6 +1892,11 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
         deathsLine   += ", %d" % (pl.deaths)
         suicidesLine += ", %d" % (pl.suicides)
         
+        maxVal = max(maxVal, pl.frags())
+        maxVal = max(maxVal, pl.kills)
+        maxVal = max(maxVal, pl.deaths)
+        maxVal = max(maxVal, pl.suicides)
+
         if isAnnotations:
             namesLine += ", {type: 'string', role: 'annotation'}"
             fragsLine    += ", '%d'" % (pl.frags())
@@ -1873,7 +1911,8 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
     suicidesLine += "]\n"
     
     mainStatsBarsStr = mainStatsBarsStr.replace("ADD_HEADER_ROW", namesLine)
-    mainStatsBarsStr = mainStatsBarsStr.replace("ADD_STATS_ROWS", fragsLine + killsLine + deathsLine + suicidesLine)    
+    mainStatsBarsStr = mainStatsBarsStr.replace("ADD_STATS_ROWS", fragsLine + killsLine + deathsLine + suicidesLine)
+    mainStatsBarsStr = mainStatsBarsStr.replace("MAX_VALUE", str(maxVal + 10))
 
     f.write(mainStatsBarsStr)
     # <-- main stats bars
@@ -2320,8 +2359,26 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
     xAxisLabels = xAxisLabels.replace("TICK_POSITIONS_VALS", tickPositions)
     
     if isOverTime:
-        xAxisLabels += ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE
-        xAxisLabels = xAxisLabels.replace("VERTICAL_LINE_POS", str((minutesPlayedXML-overtimeMinutes)*60))
+        xAxisLabels += ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE_BEGIN
+        verticalLineLabel = ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_POS", str(timelimit * 60))
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_COLOR", "#FF0000")
+        xAxisLabels += verticalLineLabel
+        
+    if isOverTime_2nd:
+        verticalLineLabel = ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_POS", str((timelimit + overtimeMinutesVal)* 60))
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_COLOR", "#C80000")
+        xAxisLabels += verticalLineLabel
+
+    if isOverTime_3rd:
+        verticalLineLabel = ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_POS", str((timelimit + 2*overtimeMinutesVal)* 60))
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_COLOR", "#AF0000")
+        xAxisLabels += verticalLineLabel        
+    
+    if isOverTime:
+        xAxisLabels += ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE_END
     
     highchartsBattleProgressFunctionStr = highchartsBattleProgressFunctionStr.replace("EXTRA_XAXIS_OPTIONS", xAxisLabels)
     
@@ -2569,7 +2626,30 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
     highchartsBattleProgressFunctionStr = highchartsBattleProgressFunctionStr.replace("GRAPH_TITLE", "Players ranks")
     highchartsBattleProgressFunctionStr = highchartsBattleProgressFunctionStr.replace("Y_AXIS_TITLE", "Rank")
     
-    highchartsBattleProgressFunctionStr = highchartsBattleProgressFunctionStr.replace("EXTRA_XAXIS_OPTIONS", "")
+    if isOverTime:
+        xAxisLabels = ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE_BEGIN
+        verticalLineLabel = ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_POS", str(timelimit * 60))
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_COLOR", "#FF0000")
+        xAxisLabels += verticalLineLabel
+        
+    if isOverTime_2nd:
+        verticalLineLabel = ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_POS", str((timelimit + overtimeMinutesVal)* 60))
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_COLOR", "#C80000")
+        xAxisLabels += verticalLineLabel
+
+    if isOverTime_3rd:
+        verticalLineLabel = ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_POS", str((timelimit + 2*overtimeMinutesVal)* 60))
+        verticalLineLabel = verticalLineLabel.replace("VERTICAL_LINE_COLOR", "#AF0000")
+        xAxisLabels += verticalLineLabel        
+    
+    if isOverTime:
+        xAxisLabels += ezstatslib.HTML_SCRIPT_HIGHCHARTS_BATTLE_PROGRESS_FUNCTION_X_AXIS_LABELS_VERTICAL_LINE_END
+    
+    highchartsBattleProgressFunctionStr = highchartsBattleProgressFunctionStr.replace("EXTRA_XAXIS_OPTIONS", xAxisLabels)
+    
             
     # " name: 'rea[rbf]',\n" \
     # " data: [0,7,13,18,22,24,29,36,38,42,48]\n" \        
@@ -2642,8 +2722,6 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
     rlSkillDivStrs = ""
     rowsCount = (len(allplayersByFrags) / 3) + (0 if len(allplayersByFrags) % 3 == 0 else 1)
     
-    print "rowsCount", rowsCount
-    
     for rowNum in xrange(rowsCount):
         rlSkillDivStr = ezstatslib.HTML_SCRIPT_HIGHCHARTS_RL_SKILL_DIV_AND_TABLE_TAG
         tableRowsStr = ""
@@ -2689,6 +2767,8 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
     f.write(ezstatslib.HTML_EXPAND_CHECKBOX_FUNCTION)
     f.write(ezstatslib.HTML_EXPAND_POWER_UPS_CHECKBOX_FUNCTION)
     
+    f.write(ezstatslib.HTML_SCRIPT_ON_PAGE_LOAD_FUNCTION.replace("FUNCTIONS",""))
+    
     f.write(ezstatslib.HTML_SCRIPT_SECTION_FOOTER)
     
     # add divs
@@ -2714,7 +2794,8 @@ def writeHtmlWithScripts(f, sortedPlayers, resStr):
     f.write(ezstatslib.HTML_PRE_CLOSE_TAG)
     
     # add script section for folding
-    f.write(ezstatslib.HTML_BODY_FOLDING_SCRIPT)    
+    f.write(ezstatslib.HTML_BODY_FOLDING_SCRIPT)
+    f.write(ezstatslib.GET_TIMELINE_SLIDER_SCRIPT())
     
     f.write(ezstatslib.HTML_FOOTER_NO_PRE)
 
@@ -3200,13 +3281,7 @@ jsonf.write(jsonStr)
 jsonf.close()
     
 ooo = json.loads(jsonStr)
-
-# print ooo
-# for oo in ooo:
-    # print oo
-    # for o in oo:
-        # print o, ":", oo[o]
-    
+   
 print filePath
 
 jsonDirPath = ezstatslib.REPORTS_FOLDER + "json/"
@@ -3298,13 +3373,16 @@ class JsonPlayer:
         
         
         self.matches = {}
+        
+    def rank(self):
+        return self.frags - self.deaths - self.suicides
 
 jsonPlayers = []
 allCDates = set()
     
 for cdate, size, path in sorted(entries, reverse=False):
     #print time.ctime(cdate), size, os.path.basename(path)    
-    print "AAA", cdate, size, path
+    #print "AAA", cdate, size, path
     
     dateRes = re.search("(?<=]_).*(?=.html.json)", path)                  
     dt = datetime.strptime(dateRes.group(0), "%Y-%m-%d_%H_%M_%S")
@@ -3314,12 +3392,12 @@ for cdate, size, path in sorted(entries, reverse=False):
     
     with open(path, 'r') as f:        
         jsonStrRead = json.load(f)
-        print "JJJ", jsonStrRead
+        #print "JJJ", jsonStrRead
         mapname = ""
         gamemode = ""
         reportname = ""
         for ooo in jsonStrRead:
-            print ooo
+            #print ooo
             if ooo == "matchdate":
                 pass
             
@@ -3344,7 +3422,7 @@ for cdate, size, path in sorted(entries, reverse=False):
                     
                     currentJsonPlayer.matchesPlayed = 1
                     for o in oo:
-                        print o
+                        # print o
                         # exec("currentJsonPlayer.%s = %s" % (o, oo[o]))
                         if o == "name":
                             currentJsonPlayer.name = oo[o]
@@ -3557,6 +3635,7 @@ logsf = open(totalsPath, "w")
 pageHeaderStr = ezstatslib.HTML_HEADER_SCRIPT_SECTION
 #pageTitle = "%s %s %s" % (options.leagueName, mapName, matchdate)  # global values
 pageHeaderStr = pageHeaderStr.replace("PAGE_TITLE", "TOTALS")
+pageHeaderStr = pageHeaderStr.replace("SLIDER_STYLE", "")
 #pageHeaderStr += ezstatslib.HTML_HEADER_SCRIPT_GOOGLE_CHARTS_LOAD
     
 logsf.write(pageHeaderStr)
@@ -3693,6 +3772,7 @@ highchartsTotalsRankFunctionStr = highchartsTotalsRankFunctionStr.replace("TOOLT
 logsf.write(highchartsTotalsRankFunctionStr)
 # <-- highcharts totals rank progress
 
+logsf.write(ezstatslib.HTML_SCRIPT_ON_PAGE_LOAD_FUNCTION.replace("FUNCTIONS",""))
 logsf.write(ezstatslib.HTML_SCRIPT_SECTION_FOOTER)
 
 logsf.write(totalsStr)
@@ -3922,6 +4002,7 @@ for plJson in jsonPlayers:
     
     pageHeaderStr = ezstatslib.HTML_HEADER_SCRIPT_SECTION
     pageHeaderStr = pageHeaderStr.replace("PAGE_TITLE", "%s stats" % (plJson.name))
+    pageHeaderStr = pageHeaderStr.replace("SLIDER_STYLE", "")
     
     playerPage.write(pageHeaderStr)
 
@@ -3969,26 +4050,34 @@ allPlayersPageText = ""
 
 allPlayersPageText += "<div align=\"center\"><h1> == ALL PLAYERS == </h1></div>\n"
 
-allPlayersDuelsHeaderRow=['', 'Frags', 'Deaths']
-for pl in jsonPlayers:
+jsonPlayersByRank = sorted(jsonPlayers, key=lambda x: (x.rank()), reverse=True)
+
+allPlayersDuelsHeaderRow=['', 'Matches', 'Rank', 'Frags', 'Deaths']
+for pl in jsonPlayersByRank:
     allPlayersDuelsHeaderRow.append(pl.name);    
 
 colAlign=[]
 for i in xrange(len(allPlayersDuelsHeaderRow)):
     colAlign.append("center")
 
-    htmlTable = HTML.Table(header_row=allPlayersDuelsHeaderRow, border="1", cellspacing="3", col_align=colAlign,
+    htmlTable = HTML.Table(header_row=allPlayersDuelsHeaderRow, border="1", cellspacing="3", col_align=colAlign, id="duels_table",
                        style="font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 12pt; border-collapse: collapse; border: 4px solid black")
 
-for pl in jsonPlayers:
-    tableRow = HTML.TableRow(cells=[htmlLink(ezstatslib.escapePlayerName(pl.name) + ".html", linkText="%s [%d]" % (ezstatslib.htmlBold(pl.name), pl.matchesPlayed)),
+maxPlayedMatchesCount = 0
+for pl in jsonPlayersByRank:
+    if pl.matchesPlayed >= maxPlayedMatchesCount:
+        maxPlayedMatchesCount = pl.matchesPlayed
+
+    tableRow = HTML.TableRow(cells=[htmlLink(ezstatslib.escapePlayerName(pl.name) + ".html", linkText="%s" % (ezstatslib.htmlBold(pl.name))),
+                                    ezstatslib.htmlBold(pl.matchesPlayed),
+                                    HTML.TableCell(ezstatslib.htmlBold(pl.rank()), bgcolor=ezstatslib.BG_COLOR_GREEN if pl.rank() >= 0 else ezstatslib.BG_COLOR_RED),
                                     ezstatslib.htmlBold(pl.frags),
                                     ezstatslib.htmlBold(pl.deaths)])
         
-    for i in xrange(3,len(allPlayersDuelsHeaderRow)):
+    for i in xrange(5,len(allPlayersDuelsHeaderRow)):
         if allPlayersDuelsHeaderRow[i] in pl.duels.keys():
             if allPlayersDuelsHeaderRow[i] == pl.name:
-                tableRow.cells.append( HTML.TableCell(str(pl.suicides), bgcolor=ezstatslib.BG_COLOR_GRAY) )
+                tableRow.cells.append( HTML.TableCell(str(pl.suicides), bgcolor=ezstatslib.BG_COLOR_GRAY, id=allPlayersDuelsHeaderRow[i]) )
             else:
                 kills  = pl.duels[allPlayersDuelsHeaderRow[i]][0]
                 deaths = pl.duels[allPlayersDuelsHeaderRow[i]][1]
@@ -4004,14 +4093,14 @@ for pl in jsonPlayers:
                 else:
                     cellColor = ezstatslib.BG_COLOR_RED
                  
-                tableRow.cells.append( HTML.TableCell(cellVal, bgcolor=cellColor) )
+                tableRow.cells.append( HTML.TableCell(cellVal, bgcolor=cellColor, id=allPlayersDuelsHeaderRow[i]) )
                 
         else:
-            tableRow.cells.append( HTML.TableCell(""))
+            tableRow.cells.append( HTML.TableCell("", id=allPlayersDuelsHeaderRow[i]) )
                  
     htmlTable.rows.append(tableRow)  
 
-allPlayersPageText += str(htmlTable)
+allPlayersPageText += ezstatslib.HTML_SCRIPT_ALL_PLAYERS_DUELS_TABLE_DIV_TAG.replace("DUELS_TABLE", str(htmlTable))
 
 allPlayersPageText += "</pre>\n"
 
@@ -4024,29 +4113,134 @@ allPlayersPageText += getRankTableRow("mh", "Avg. Mega Health", jsonPlayers)
 allPlayersPageText += "</table>\n"
     
         
-allPlayersPage = open(allPlayersPagePath, "w")        
+allPlayersPage = open(allPlayersPagePath, "w")
 allPlayersPageHeaderStr = ezstatslib.HTML_HEADER_SCRIPT_SECTION
 allPlayersPageHeaderStr = allPlayersPageHeaderStr.replace("PAGE_TITLE", "All players stats")
+allPlayersPageHeaderStr = allPlayersPageHeaderStr.replace("SLIDER_STYLE", ezstatslib.HTML_SLIDER_STYLE_HORIZONTAL)
 allPlayersPage.write(allPlayersPageHeaderStr)
+allPlayersPage.write(ezstatslib.HTML_SCRIPT_ALLPLAYERS_DUELS_TABLE_FUNCTION)
+allPlayersPage.write(ezstatslib.HTML_SCRIPT_ON_PAGE_LOAD_FUNCTION.replace("FUNCTIONS", "drawDuelsTable(3);\n"))
 allPlayersPage.write(ezstatslib.HTML_SCRIPT_SECTION_FOOTER)
 allPlayersPage.write(allPlayersPageText)
 allPlayersPage.write(ezstatslib.HTML_PRE_CLOSE_TAG)   
 # add script section for folding
-allPlayersPage.write(ezstatslib.HTML_BODY_FOLDING_SCRIPT)    
+allPlayersPage.write(ezstatslib.HTML_BODY_FOLDING_SCRIPT)
+allPlayersPage.write(ezstatslib.GET_ALLPLAYERS_DUELS_TABLE_SLIDER_SCRIPT(maxPlayedMatchesCount))
 allPlayersPage.write(ezstatslib.HTML_FOOTER_NO_PRE)    
     
     
-
-print "allCDates.size =", len(allCDates)
-
-for pl in jsonPlayers:
-    print "count:", len(pl.fragsByMatches)
     
-print allCDates
-print sorted(allCDates)
+# all achievements page    
+allAchievementsPagePath = ezstatslib.REPORTS_FOLDER + ezstatslib.ALLACHIEVEMENTS_FILE_NAME    
 
-print "isOverTime:", isOverTime
-print "timelimit:", timelimit
-print "duration:", duration
-print "minutesPlayedXML:", minutesPlayedXML
+allachievements = []
+for key in ezstatslib.AchievementType.__dict__.keys():
+    if key != "__dict__" and key != "__doc__" and key != "__module__"and key != "__weakref__":
+        exec("allachievements.append(  ezstatslib.Achievement(ezstatslib.AchievementType.%s, \"\" ) )" % (key))
+
+# sort by id
+allachievements = sorted(allachievements, key=lambda x: (x.achtype), reverse=False)        
+
+playersAchs = []
+playersAchs.append([])
+
+basicAchs = []
+advanceAchs = []
+rareAchs = []
+ultrarareAchs = []
+for ach in allachievements:
+    playersAchs.append([])
+    if ach.isImplemented():
+        if ach.achlevel == ezstatslib.AchievementLevel.BASIC_POSITIVE or ach.achlevel == ezstatslib.AchievementLevel.BASIC_NEGATIVE:
+            basicAchs.append(ach)
+        if ach.achlevel == ezstatslib.AchievementLevel.ADVANCE_POSITIVE or ach.achlevel == ezstatslib.AchievementLevel.ADVANCE_NEGATIVE:
+            advanceAchs.append(ach)
+        if ach.achlevel == ezstatslib.AchievementLevel.RARE_POSITIVE or ach.achlevel == ezstatslib.AchievementLevel.RARE_NEGATIVE:
+            rareAchs.append(ach)
+        if ach.achlevel == ezstatslib.AchievementLevel.ULTRA_RARE:
+            ultrarareAchs.append(ach)
+
+for plJson in jsonPlayers:
+    for achID in plJson.achievements.keys():
+        playersAchs[achID].append([plJson, plJson.achievements[achID]])
         
+# for i in xrange(len(playersAchs)):
+
+    # sortedPlAchs = sorted(playersAchs[i], key=lambda x: (x[1], x[0].rank()), reverse=True)
+
+    # sss = ""
+    # for achPair in sortedPlAchs:
+        # sss += "%s: %d, " % (achPair[0].name, achPair[1])
+    # sss = sss[:-1]
+    # print "id: %d, %s\n" % (i, sss)
+    
+allAchievementsPageText = ""
+allAchievementsPageText += ezstatslib.HTML_ALLACHIEVEMENTS_PAGE_WRAPPER_HEADER
+
+sortedAchs = [basicAchs, advanceAchs, rareAchs, ultrarareAchs]
+achsLevelsNames = ["Basic", "Advanced", "Rare", "UltraRare"]
+
+allAchievementsPageFoldingScriptsStr = ""
+
+for i in xrange(len(sortedAchs)):
+    achsHeaderStr = ezstatslib.HTML_ALLACHIEVEMENTS_PAGE_SECTION_HEADER
+    achsHeaderStr = achsHeaderStr.replace("ACH_LEVEL_NAME", achsLevelsNames[i])
+    achsHeaderStr = achsHeaderStr.replace("ACHS_COUNT", "%d" % (len(sortedAchs[i])))
+    achsHeaderStr = achsHeaderStr.replace("ACH_DIV_ID", achsLevelsNames[i].lower())
+    allAchievementsPageText += achsHeaderStr
+
+    achFoldingScriptStr = ezstatslib.HTML_SCRIPT_ALLACHIEVEMENTS_PAGE_FOLDING
+    achFoldingScriptStr = achFoldingScriptStr.replace("ACH_LEVEL_NAME", achsLevelsNames[i])
+    achFoldingScriptStr = achFoldingScriptStr.replace("ACH_DIV_ID", achsLevelsNames[i].lower())
+    allAchievementsPageFoldingScriptsStr += achFoldingScriptStr    
+    
+    for ach in sortedAchs[i]:
+        sortedPlAchs = sorted(playersAchs[ach.achtype], key=lambda x: (x[1], x[0].rank()), reverse=True)
+    
+        achCardText = ezstatslib.HTML_ALLACHIEVEMENTS_PAGE_CARD
+        achCardText = achCardText.replace("CARD_IMAGE", ezstatslib.Achievement.generateHtmlEx(ach, extraStyleParams = "margin-left: 14px;margin-top: 14px;"))
+        achCardText = achCardText.replace("CARD_MAIN_TEXT", str(ach.description()))
+        achCardText = achCardText.replace("CARD_TEXT_COLOR", ezstatslib.Achievement.getBorderColor(ach.achlevel))
+        achCardText = achCardText.replace("GOLD_PLAYER_NAME", "%s [%d]" % (sortedPlAchs[0][0].name, sortedPlAchs[0][1]) if len(sortedPlAchs) > 0 else "---")
+        achCardText = achCardText.replace("SILVER_PLAYER_NAME", "%s [%d]" % (sortedPlAchs[1][0].name, sortedPlAchs[1][1]) if len(sortedPlAchs) > 1 else "---")
+        achCardText = achCardText.replace("BRONZE_PLAYER_NAME", "%s [%d]" % (sortedPlAchs[2][0].name, sortedPlAchs[2][1]) if len(sortedPlAchs) > 2 else "---")
+        achCardText = achCardText.replace("CARD_DESCRIPTION", str(ach.description()) + "<hr>" + "<HERE WILL BE FULL DESCRIPTION>")
+        achCardText = achCardText.replace("POSITIVE_VISIBLE", "none" if not ach.isPositive() else "")
+        achCardText = achCardText.replace("NEGATIVE_VISIBLE", "none" if ach.isPositive() else "")
+        allAchievementsPageText += achCardText
+
+
+    allAchievementsPageText += ezstatslib.HTML_ALLACHIEVEMENTS_PAGE_DIV_FOOTER
+    
+allAchievementsPagePath = open(allAchievementsPagePath, "w")
+allAchievemensPageHeaderStr = ezstatslib.HTML_HEADER_SCRIPT_SECTION
+allAchievemensPageHeaderStr += allAchievementsPageFoldingScriptsStr
+allAchievemensPageHeaderStr += ezstatslib.HTML_SCRIPT_ALLACHIEVEMENTS_INIT_PAGE
+allAchievemensPageHeaderStr += "</script>\n"
+allAchievemensPageHeaderStr = allAchievemensPageHeaderStr.replace("PAGE_TITLE", "All achievements")
+allAchievemensPageHeaderStr = allAchievemensPageHeaderStr.replace("SLIDER_STYLE", "")
+allAchievementsPagePath.write(allAchievemensPageHeaderStr)
+allAchievementsPagePath.write(ezstatslib.HTML_ALLACHIEVEMENTS_PAGE_STYLE)
+allAchievementsPagePath.write("</head>\n<body onload=\"initPage();\">\n")
+
+allAchievementsPagePath.write(allAchievementsPageText)
+
+# add script section for folding
+allAchievementsPagePath.write(ezstatslib.HTML_BODY_FOLDING_SCRIPT)
+allAchievementsPagePath.write(ezstatslib.HTML_FOOTER_NO_PRE)        
+    
+
+# print "allCDates.size =", len(allCDates)
+
+# for pl in jsonPlayers:
+    # print "count:", len(pl.fragsByMatches)
+    
+# print allCDates
+# print sorted(allCDates)
+
+# print "isOverTime:", isOverTime
+# print "timelimit:", timelimit
+# print "duration:", duration
+# print "minutesPlayedXML:", minutesPlayedXML
+        
+# https://www.w3schools.com/howto/tryit.asp?filename=tryhow_js_slideshow
