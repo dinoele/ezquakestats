@@ -322,7 +322,7 @@ for elem in deathElements:
             if pl.name == elem.attacker:
                 pl.suicidesXML += 1
                 pl.lifetimeXML += elem.lifetime
-                if pl.firstDeathXML == "":
+                if pl.firstDeathXML.time == -1:
                     pl.firstDeathXML = elem
                 pl.lastDeathXML = elem
     else:
@@ -338,7 +338,7 @@ for elem in deathElements:
             if pl.name == elem.target:
                 pl.deathsXML += 1
                 pl.lifetimeXML += elem.lifetime
-                if pl.firstDeathXML == "":
+                if pl.firstDeathXML.time == -1:
                     pl.firstDeathXML = elem
                 pl.lastDeathXML = elem
 
@@ -2498,7 +2498,10 @@ def writeHtmlWithScripts(f, teams, resStr):
 
             achievementsHtmlTable.rows.append(tableRow)
 
-    playersAchievementsStr = playersAchievementsStr.replace("PLAYERS_ACHIEVEMENTS_TABLE", str(achievementsHtmlTable) + ezstatslib.Achievement.generateAchievementsLevelLegendTable())
+    playersAchievementsStr = playersAchievementsStr.replace("PLAYERS_ACHIEVEMENTS_TABLE", \
+                                            str(achievementsHtmlTable) + \
+                                            ezstatslib.Achievement.generateAchievementsLevelLegendTable() + \
+                                            "<br>" + htmlLink(ezstatslib.ALLACHIEVEMENTS_FILE_NAME, linkText=ezstatslib.htmlBold(">> All Achievements Page <<")))
     # <-- players achievements
 
     # power ups donuts -->
