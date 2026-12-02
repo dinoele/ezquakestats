@@ -37,7 +37,7 @@ possibleColors = [HtmlColor.COLOR_RED,
                   HtmlColor.COLOR_CYAN,
                   HtmlColor.COLOR_MAGENTA]
 
-CURRENT_VERSION = "1.29"
+CURRENT_VERSION = "1.30"
                   
 LOG_TIMESTAMP_DELIMITER = " <-> "
 
@@ -4626,6 +4626,10 @@ AchievementType = enum( LONG_LIVE  = 1, #"Long Live and Prosper",  # the 1st 30 
                         # Lumberjack junior
                         # shotgut master Fo4_Rifleman.png
                         # team work: together kill enemy
+						# final frags differ not more than 15-20 percents for 3 players
+					    # final frags differ not more than 15-20 percents for 4 players
+					    # final victory after timeout when the player wasn't on the top
+						
                         
                                             )
 
