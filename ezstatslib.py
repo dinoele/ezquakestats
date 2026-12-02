@@ -80,7 +80,8 @@ HTML_HEADER_SCRIPT_SECTION = \
     "<link rel=\"icon\" type=\"image/png\" href=\"ezquakestats/img/quake-icon.png\" />" \
     "<script type=\"text/javascript\" src=\"https://ajax.googleapis.com/ajax/libs/jquery/1.4.4/jquery.min.js\"></script>\n" \
     "<script type=\"text/javascript\" src=\"https://www.gstatic.com/charts/loader.js\"></script>\n" \
-    "<link href=\"https://seiyria.com/bootstrap-slider/css/bootstrap-slider.css\" rel=\"stylesheet\">\n"\
+    "<!-- <link href=\"https://seiyria.com/bootstrap-slider/css/bootstrap-slider.css\" rel=\"stylesheet\"> -->\n"\
+    "<link href=\"bootstrap-slider.css\" rel=\"stylesheet\">\n"\
     "<link href=\"https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600&display=swap\" rel=\"stylesheet\">\n" \
     "<style>\n" \
     "SLIDER_STYLE" \
@@ -1561,14 +1562,14 @@ HTML_FOOTER_NO_PRE = "</body>\n</html>"
 HTML_PRE_CLOSE_TAG = "</pre>\n"
 
 HTML_BODY_FOLDING_SCRIPT = \
-  "<script type='text/javascript' src=\"https://seiyria.com/bootstrap-slider/dependencies/js/jquery.min.js\"></script>\n" \
-  "<script type='text/javascript' src=\"https://seiyria.com/bootstrap-slider/js/bootstrap-slider.js\"></script>\n" \
-  "<script src=\"https://code.highcharts.com/highcharts.js\"></script>\n" \
-  "<script src=\"https://code.highcharts.com/highcharts-3d.js\"></script>\n" \
-  "<script src=\"https://code.highcharts.com/modules/exporting.js\"></script>\n" \
-  "<script src=\"https://code.highcharts.com/modules/accessibility.js\"></script>\n" \
-  "<script src=\"https://code.highcharts.com/modules/series-label.js\"></script>\n" \
-  "<script src=\"https://code.highcharts.com/modules/export-data.js\"></script>\n" \
+  "<script type='text/javascript' src='seiyria.jquery.min.js'></script>\n" \
+  "<script type='text/javascript' src='bootstrap-slider.js'></script>\n" \
+  "<script type='text/javascript' src='/js/highcharts.js'></script>\n" \
+  "<script type='text/javascript' src='/js/highcharts-3d.js'></script>\n" \
+  "<script type='text/javascript' src='/js/exporting.js'></script>\n" \
+  "<script type='text/javascript' src='/js/accessibility.js'></script>\n" \
+  "<script type='text/javascript' src='/js/series-label.js'></script>\n" \
+  "<script type='text/javascript' src='/js/export-data.js'></script>\n" \
   "<script type='text/javascript'>" \
   "jQuery(function($){$(document).ready(function(){$(\"h1.symple-toggle-trigger\").click(function(){$(this).toggleClass(\"active\").next().slideToggle(\"fast\");return false;});});});\n" \
   "jQuery(function($){$(document).ready(function(){$(\"h2.symple-toggle-trigger\").click(function(){$(this).toggleClass(\"active\").next().slideToggle(\"fast\");return false;});});});\n" \
